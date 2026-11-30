@@ -187,10 +187,69 @@
     return a;
   }
 
-  function baseOrder() {
+  // Shuffling a pile of cards: a fair Fisher-Yates shuffle, then two touch-ups.
+  // - Sibling cards (same note: cloze deletions, or reverse cards when those
+  //   are kept) are spread at least SIBLING_GAP cards apart where possible, so
+  //   one doesn't give away the next.
+  // - The card you just saw doesn't come straight back as the first card.
+  const SIBLING_GAP = 3;
+  // `before` is what comes ahead of the pile (cards already gone through), so
+  // the first few in the pile are kept clear of those too.
+  function spreadSiblings(a, nidOf, before) {
+    const pre = (before || []).slice(-SIBLING_GAP).map(nidOf);
+    const nidAt = (k) => (k < 0 ? pre[pre.length + k] : nidOf(a[k]));
+    const leftClash = (pos, nid) => {
+      for (let k = pos - SIBLING_GAP; k < pos; k++) if (k >= -pre.length && nidAt(k) === nid) return true;
+      return false;
+    };
+    const clash = (pos, nid, skip) => { // on either side, ignoring the swap partner
+      for (let k = pos - SIBLING_GAP; k <= pos + SIBLING_GAP; k++) {
+        if (k === pos || k === skip || k < -pre.length || k >= a.length) continue;
+        if (nidAt(k) === nid) return true;
+      }
+      return false;
+    };
+    for (let p = 0; p < a.length; p++) {
+      if (!leftClash(p, nidOf(a[p]))) continue;
+      let q = p + 1;
+      while (q < a.length && leftClash(p, nidOf(a[q]))) q++;
+      if (q < a.length) { [a[p], a[q]] = [a[q], a[p]]; continue; }
+      // nothing later fits (near the end): try trading places with an earlier card
+      for (let r = 0; r < p; r++) {
+        if (!clash(r, nidOf(a[p]), p) && !clash(p, nidOf(a[r]), r)) { [a[p], a[r]] = [a[r], a[p]]; break; }
+      }
+    }
+    return a;
+  }
+  function shuffleCards(idx, notFirst, before) {
+    const a = shuffled(idx);
+    if (notFirst != null && a.length > 1 && a[0] === notFirst) {
+      const j = 1 + Math.floor(Math.random() * (a.length - 1));
+      [a[0], a[j]] = [a[j], a[0]];
+    }
+    spreadSiblings(a, (i) => cards[i].nid, before);
+    // spreading can move cards about, so check the first card once more
+    if (notFirst != null && a.length > 1 && a[0] === notFirst) {
+      const j = a.findIndex((v, k) => k > 0 && cards[v].nid !== cards[notFirst].nid);
+      if (j > 0) [a[0], a[j]] = [a[j], a[0]];
+    }
+    return a;
+  }
+  function shuffleIds(ids, notFirstId) {
+    const idx = ids.map((id) => idxById.get(id)).filter((i) => i != null);
+    const not = notFirstId != null ? idxById.get(notFirstId) : null;
+    return shuffleCards(idx, not, not != null ? [not] : []).map((i) => cards[i].id);
+  }
+  // the card last on screen in Flashcards, so a new round doesn't open with it
+  function lastShown() {
+    if (!state.round.length) return null;
+    return state.ended ? state.round[state.round.length - 1] : state.round[Math.min(state.pos, state.round.length - 1)];
+  }
+
+  function baseOrder(notFirst) {
     let idx = poolIdx();
     if (settings.starred_only) idx = idx.filter((i) => stars.has(cards[i].id));
-    return settings.shuffle ? shuffled(idx) : idx;
+    return settings.shuffle ? shuffleCards(idx, notFirst, notFirst != null ? [notFirst] : []) : idx;
   }
 
   function saveSettings() {
@@ -574,7 +633,7 @@
   }
 
   function restart() {
-    startRound(baseOrder());
+    startRound(baseOrder(lastShown()));
   }
 
   function flip(dir) {
@@ -741,7 +800,7 @@
       "Keep going with the cards you're still learning, or restart with the whole set.",
       [
         button("Review " + n + " still-learning card" + (n === 1 ? "" : "s"), "qz-btn-primary",
-          () => startRound(settings.shuffle ? shuffled(learningIdx) : learningIdx)),
+          () => startRound(settings.shuffle ? shuffleCards(learningIdx, lastShown(), [lastShown()]) : learningIdx)),
         batchButton("qz-btn-outline"),
         button("Restart flashcards", "qz-btn-outline", restart),
       ],
@@ -802,8 +861,8 @@
   // Shuffle (or un-shuffle) only the cards still to come. The card on screen,
   // the ones already seen and the Know / Still learning counts stay as they
   // are; turning shuffle off puts the rest back in deck order.
-  function reorderRest(ids) {
-    return settings.shuffle ? shuffled(ids) : ids.slice().sort((a, b) => a - b);
+  function reorderRest(ids, notFirst, before) {
+    return settings.shuffle ? shuffleCards(ids, notFirst, before) : ids.slice().sort((a, b) => a - b);
   }
 
   function toggleShuffle(on) {
@@ -812,7 +871,7 @@
       // the card on screen hasn't been sorted yet, so it's one of the cards
       // left: it goes back into the pile and a new one comes up
       const keep = state.round.slice(0, state.pos);
-      const rest = reorderRest(state.round.slice(state.pos));
+      const rest = reorderRest(state.round.slice(state.pos), state.round[state.pos], keep); // a different card comes up
       state.round = keep.concat(rest);
       if (settings.mode === "flashcards") {
         const g = makeGhost(true);
@@ -947,7 +1006,7 @@
     // first time this deck is 100% learned (again after cards are added): confetti
     const c = data.cards || {};
     if (data.scope === "deck" && data.deckId && c.total > 0 && c.learned >= c.total && c.total > (data.celebrated || 0)) {
-      window.QZ_STATS.confetti(statsEls.panel);
+      window.QZ_STATS.confetti(els.root); // over the whole window, falling from the top
       send("celebrated:" + data.deckId + ":" + c.total);
     }
   };
@@ -971,6 +1030,7 @@
     if (!statsView.open) return;
     statsView.open = false;
     if (window.QZ_STATS) window.QZ_STATS.hideTip();
+    els.root.querySelectorAll(".qz-confetti").forEach((c) => c.remove()); // the party ends with the Stats screen
     statsEls.panel.hidden = true;
     els.root.classList.remove("statsing");
     activity.last = Date.now();
@@ -2258,8 +2318,8 @@
   const api = {
     DATA, cards, settings, stars, els, send, idxById, reduceMotion,
     saveSettings, saveSession, renderFace, sides: (c) => sides(c, true), shuffled, button, animate, replay, countUp, bump,
-    baseOrder, record, unrecord, reorderIds: (ids) =>
-      settings.shuffle ? shuffled(ids) : ids.slice().sort((a, b) => idxById.get(a) - idxById.get(b)), sideKey: normalize, toggleStar, nextBatch, batchButton,
+    baseOrder: () => baseOrder(), record, unrecord, shuffleIds, reorderIds: (ids) =>
+      settings.shuffle ? shuffleIds(ids) : ids.slice().sort((a, b) => idxById.get(a) - idxById.get(b)), sideKey: normalize, toggleStar, nextBatch, batchButton,
     setMode, openPicker,
     editCard: (card) => send("edit:" + card.id),
     playSide: (card, key) => send("play:" + card.id + ":" + key),

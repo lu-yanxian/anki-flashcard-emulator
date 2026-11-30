@@ -301,35 +301,48 @@
     const css = getComputedStyle(host);
     const pick = (v, f) => (css.getPropertyValue(v).trim() || f);
     const colors = [pick("--accent", "#3b4ed6"), pick("--know", "#13896a"), pick("--star", "#e3a000"), pick("--learning", "#d9772a"), "#e8508a", "#4fb3e8"];
+    // pieces start above the top edge, staggered, and drift down with a sway
     const bits = [];
-    for (let i = 0; i < 160; i++) {
-      const fromLeft = i % 2 === 0;
+    const N = Math.round(Math.min(220, Math.max(120, W / 5)));
+    for (let i = 0; i < N; i++) {
       bits.push({
-        x: fromLeft ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.3),
-        vx: (fromLeft ? 1 : -1) * (5 + Math.random() * 7), vy: -(8 + Math.random() * 9),
+        x: Math.random() * W, y: -20 - Math.random() * H * 0.5,
+        vy: 1.5 + Math.random() * 1.5,           // px per frame at 60 fps: a gentle fall
+        drift: (Math.random() - 0.5) * 0.6,
+        sway: 0.6 + Math.random() * 1.2, swayRate: 0.02 + Math.random() * 0.03, phase: Math.random() * Math.PI * 2,
         w: 6 + Math.random() * 6, hgt: 4 + Math.random() * 4,
-        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
-        wob: Math.random() * Math.PI * 2, color: colors[i % colors.length],
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.12,
+        flip: Math.random() * Math.PI * 2, flipRate: 0.05 + Math.random() * 0.08,
+        color: colors[i % colors.length],
       });
     }
-    const start = performance.now(), LIFE = 2600;
+    const LIFE = 5200, FADE = 1000;
+    let start = 0, prev = 0;
     function frame(now) {
+      if (!start) start = prev = now;
       const t = now - start;
+      const k = Math.min(3, (now - prev) / (1000 / 60)); // frame-rate independent
+      prev = now;
       ctx.clearRect(0, 0, W, H);
-      const fade = t > LIFE - 600 ? Math.max(0, (LIFE - t) / 600) : 1;
+      const fade = t > LIFE - FADE ? Math.max(0, (LIFE - t) / FADE) : 1;
       bits.forEach((b) => {
-        b.vy += 0.28; b.vx *= 0.985; b.vy *= 0.99;
-        b.wob += 0.15; b.x += b.vx + Math.sin(b.wob) * 0.6; b.y += b.vy; b.rot += b.vr;
+        b.vy = Math.min(b.vy + 0.012 * k, 3.8);  // light gravity, low top speed
+        b.phase += b.swayRate * k;
+        b.x += (b.drift + Math.sin(b.phase) * b.sway) * k;
+        b.y += b.vy * k;
+        b.rot += b.vr * k;
+        b.flip += b.flipRate * k;
+        if (b.y > H + 20) return;
         ctx.save();
         ctx.globalAlpha = fade;
         ctx.translate(b.x, b.y);
         ctx.rotate(b.rot);
-        ctx.scale(1, Math.abs(Math.cos(b.wob)) * 0.7 + 0.3); // flutter
+        ctx.scale(1, Math.cos(b.flip) * 0.8 + 0.2 * Math.sign(Math.cos(b.flip) || 1)); // tumbling
         ctx.fillStyle = b.color;
         ctx.fillRect(-b.w / 2, -b.hgt / 2, b.w, b.hgt);
         ctx.restore();
       });
-      if (t < LIFE) requestAnimationFrame(frame);
+      if (t < LIFE && canvas.isConnected) requestAnimationFrame(frame);
       else canvas.remove();
     }
     requestAnimationFrame(frame);

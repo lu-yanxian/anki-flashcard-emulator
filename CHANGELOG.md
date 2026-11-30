@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.22
+
+- **Confetti** now drifts down from the top of the window, more slowly and for longer (about five seconds), and stops when you leave the Stats screen.
+- **Shuffling:**
+  - A new round (Restart, Review still learning, Add cards, Retry in Write) no longer starts with the card you just saw.
+  - Turning shuffle on partway through no longer brings the same card straight back.
+  - Sibling cards from the same note (cloze deletions, or reverse cards if you keep them) are spread at least three cards apart where possible, so one doesn't give away the next.
+
 ## v1.21
 
 - **Stats: cards learned each day.** The last-two-weeks chart now shows how many cards you newly learned each day (in green, inside each day's bar), with totals underneath. Hovering over a day on the activity calendar shows it too, and the Cards learned tile shows how many you learned this week.

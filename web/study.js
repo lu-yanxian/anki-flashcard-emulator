@@ -747,7 +747,7 @@
       actions.append(...[
         missed.length ? api.button("Retry the " + (missed.length === 1 ? "card" : missed.length + " cards") + " you missed", "qz-btn-primary", () => {
           const round = W.round + 1;
-          start(api.settings.shuffle ? api.shuffled(missed) : missed);
+          start(api.settings.shuffle ? api.shuffleIds(missed, W.ids[W.ids.length - 1]) : missed);
           W.round = round;
           updateMeter();
         }) : null,
