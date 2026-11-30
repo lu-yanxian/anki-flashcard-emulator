@@ -944,6 +944,12 @@
     statsEls.title.textContent = data.scope === "all" ? "Stats: all decks" : "Stats: " + (data.deckName || DATA.deckName).split("::").pop();
     window.QZ_STATS.render(statsEls.body, data, { onPickDeck: (id) => requestStats(String(id)) });
     statsEls.body.scrollTop = 0;
+    // first time this deck is 100% learned (again after cards are added): confetti
+    const c = data.cards || {};
+    if (data.scope === "deck" && data.deckId && c.total > 0 && c.learned >= c.total && c.total > (data.celebrated || 0)) {
+      window.QZ_STATS.confetti(statsEls.panel);
+      send("celebrated:" + data.deckId + ":" + c.total);
+    }
   };
   function openStats() {
     if (statsView.open || resumeOpen) return;

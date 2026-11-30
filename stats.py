@@ -115,6 +115,7 @@ def build_stats(
     include_suspended: bool = False,
     match_best: dict | None = None,
     tracking: bool = True,
+    celebrated: int = 0,
 ) -> dict:
     """Everything the Stats screen needs, for one deck (with its subdecks) or,
     when deck_id is None, for all decks together."""
@@ -147,7 +148,7 @@ def build_stats(
     for i in range(HEATMAP_DAYS - 1, -1, -1):
         d = (now - dt.timedelta(days=i)).isoformat()
         t = per_day.get(d) or _sum([])
-        series.append([d, t["a"], t["c"], round(t["s"]), t["g"]])
+        series.append([d, t["a"], t["c"], round(t["s"]), t["g"], t["l"]])
 
     # cards: this deck's cards, or every card that still exists for all decks
     if deck_id:
@@ -200,4 +201,6 @@ def build_stats(
         "series": series,
         "decks": decks,
         "matchBest": match_best or {},
+        # deck size when 100% learned was last celebrated (confetti on the Stats screen)
+        "celebrated": celebrated,
     }

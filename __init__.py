@@ -284,6 +284,19 @@ def add_stats(delta: dict) -> None:
     _write_json("stats.json", {"days": qstats.merge_delta(days, delta)})
 
 
+def load_celebrated(did: int) -> int:
+    try:
+        return int(_read_json("celebrations.json").get(str(did), 0))
+    except (ValueError, TypeError):
+        return 0
+
+
+def save_celebrated(did: int, total: int) -> None:
+    data = _read_json("celebrations.json")
+    data[str(did)] = int(total)
+    _write_json("celebrations.json", data)
+
+
 def stats_for(deck_id: int | None, conf: dict[str, Any]) -> dict:
     deck_name = mw.col.decks.name_if_exists(deck_id) if deck_id else ""
     return qstats.build_stats(
@@ -291,6 +304,7 @@ def stats_for(deck_id: int | None, conf: dict[str, Any]) -> dict:
         include_suspended=bool(conf.get("include_suspended")),
         match_best=load_match_best(deck_id, deck_name) if deck_id else None,
         tracking=bool(conf["study"].get("track_stats", True)),
+        celebrated=load_celebrated(deck_id) if deck_id else 0,
     )
 
 
@@ -606,6 +620,10 @@ class FlashcardViewer(QDialog):
             deck = None if arg == "all" else int(arg) if arg.isdigit() else self.deck_id
             data = stats_for(deck, self.conf)
             self.web.eval(f"window.qzShowStats && window.qzShowStats({_json_for_script(data)});")
+        elif action == "celebrated":
+            # celebrated:<deck id>:<cards in the deck>
+            did_s, _, total_s = arg.partition(":")
+            save_celebrated(int(did_s), int(total_s))
         elif action == "decksize":
             save_deck_sizes(self.deck_id, json.loads(arg))
         elif action == "session":

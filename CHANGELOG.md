@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.21
+
+- **Stats: cards learned each day.** The last-two-weeks chart now shows how many cards you newly learned each day (in green, inside each day's bar), with totals underneath. Hovering over a day on the activity calendar shows it too, and the Cards learned tile shows how many you learned this week.
+- **Confetti** the first time you open Stats with every card in a deck learned. Add more cards to the deck and you'll get it again once those are learned too.
+
 ## v1.20
 
 - **Overflow sizing** can now be applied to just the front, just the back, or both sides.

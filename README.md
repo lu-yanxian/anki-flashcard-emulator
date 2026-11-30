@@ -30,10 +30,10 @@ Press **P** or click **Stats** to see how you're doing, for the deck you're stud
 - **Cards learned** in the deck, and how many are still being learned or not studied yet. A card counts as learned once you get it right twice in a row.
 - **Day streak** and how many of the last 30 days you practised.
 - **Time studied**, counted only while you're actively answering.
-- **Accuracy**, an **activity calendar** of the last 26 weeks, cards answered each day for the last two weeks, and a breakdown by mode with your best Match times.
+- **Accuracy**, an **activity calendar** of the last 26 weeks, cards answered and newly learned each day for the last two weeks, and a breakdown by mode with your best Match times.
 - With **All decks**, a table of every deck you've studied: cards learned, answers, time and when you last studied it.
 
-Statistics are kept only on your computer, and you can turn them off in **Options**.
+Learn every card in a deck and the Stats screen celebrates with a little confetti. Statistics are kept only on your computer, and you can turn them off in **Options**.
 
 ![The Stats screen](docs/stats-classic.png)
 

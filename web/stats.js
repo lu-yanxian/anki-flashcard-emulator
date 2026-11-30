@@ -101,6 +101,9 @@
       legend.append(li);
     });
     s.append(bar, legend);
+    if (d.scope === "deck" && c.total && c.learned >= c.total) {
+      s.append(h("p", "qz-stats-done", "Every card in this deck is learned."));
+    }
     const foot = "A card counts as learned once you get it right " + d.learnedRule + " times in a row; a miss puts it back to still learning." +
       (c.trouble ? " " + c.trouble + " are trouble cards (missed twice or more)." : "");
     s.append(h("p", "qz-stats-foot", foot));
@@ -122,7 +125,7 @@
     months.style.setProperty("--weeks", Math.ceil((lead + series.length) / 7));
     for (let i = 0; i < lead; i++) grid.append(h("i", "pad"));
     let lastMonth = -1;
-    series.forEach(([iso, a, c, sec, g], i) => {
+    series.forEach(([iso, a, c, sec, g, l], i) => {
       const cell = h("i", "lv" + level(a));
       const date = dateOf(iso);
       if (date.getDate() <= 7 && date.getDay() === 1 && date.getMonth() !== lastMonth) {
@@ -134,6 +137,7 @@
       const lines = [dayLabel(iso)];
       if (a || sec || g) {
         if (a) lines.push(fmtInt(a) + " card" + (a === 1 ? "" : "s") + " answered, " + pct(c, a) + "% right");
+        if (l) lines.push(fmtInt(l) + " newly learned");
         if (sec) lines.push(fmtTime(sec) + " studied");
         if (g) lines.push(g + " Match game" + (g === 1 ? "" : "s"));
       } else lines.push("No study");
@@ -156,22 +160,38 @@
 
   function recentBars(d) {
     const days = d.series.slice(-14);
-    const s = section("Last two weeks", "cards answered each day");
+    const s = section("Last two weeks", "cards answered and learned each day");
     const max = Math.max(1, ...days.map((x) => x[1]));
     const chart = h("div", "qz-bars");
     const axis = h("div", "qz-bars-axis");
     axis.append(h("span", "", fmtInt(max)), h("span", "", "0"));
     const plot = h("div", "qz-bars-plot");
-    days.forEach(([iso, a, c, sec]) => {
+    days.forEach(([iso, a, c, sec, g, l]) => {
+      l = Math.min(l || 0, a);
       const col = h("div", "qz-bar-col");
       const bar = h("i", a ? "" : "zero");
       bar.style.height = (a / max) * 100 + "%";
+      if (l) {
+        const learned = h("b", "learned" + (l >= a ? " all" : ""));
+        learned.style.height = (l / a) * 100 + "%";
+        bar.append(learned);
+      }
       col.append(bar, h("span", "qz-bar-x" + (iso === d.today ? " today" : ""), dateOf(iso).toLocaleDateString(undefined, { weekday: "narrow" })));
-      hoverable(col, [dayLabel(iso), a ? fmtInt(a) + " answered, " + pct(c, a) + "% right" : "No study", ...(sec ? [fmtTime(sec) + " studied"] : [])]);
+      hoverable(col, [dayLabel(iso),
+        ...(a ? [fmtInt(a) + " answered, " + pct(c, a) + "% right"] : ["No study"]),
+        ...(l ? [fmtInt(l) + " newly learned"] : []),
+        ...(sec ? [fmtTime(sec) + " studied"] : [])]);
       plot.append(col);
     });
     chart.append(axis, plot);
-    s.append(chart);
+    const legend = h("ul", "qz-stats-legend qz-bars-legend");
+    const learnedTotal = days.reduce((n, x) => n + Math.min(x[5] || 0, x[1]), 0);
+    [["seg-answered", "Answered", days.reduce((n, x) => n + x[1], 0)], ["seg-learned", "Newly learned", learnedTotal]].forEach(([cls, name, n]) => {
+      const li = h("li", "");
+      li.append(h("i", cls), h("span", "", name + " "), h("b", "", fmtInt(n)));
+      legend.append(li);
+    });
+    s.append(chart, legend);
     return s;
   }
 
@@ -244,7 +264,8 @@
     const tiles = h("div", "qz-stat-tiles");
     const c = d.cards, t = d.totals;
     tiles.append(
-      tile("Cards learned", fmtInt(c.learned), c.total ? pct(c.learned, c.total) + "% of " + fmtInt(c.total) : ""),
+      tile("Cards learned", fmtInt(c.learned), (c.total ? pct(c.learned, c.total) + "% of " + fmtInt(c.total) : "") +
+        (d.last7.learned ? " · +" + fmtInt(d.last7.learned) + " this week" : "")),
       tile("Day streak", d.streak.current + (d.streak.current === 1 ? " day" : " days"), "Longest: " + d.streak.longest),
       tile("Days practised", d.last30.days + " of 30", "in the last 30 days"),
       tile("Time studied", fmtTime(t.seconds), fmtTime(d.last7.seconds) + " this week"),
@@ -265,5 +286,54 @@
     el.replaceChildren(out);
   }
 
-  window.QZ_STATS = { render, hideTip };
+  // ------------------------------------------------------------ confetti
+  // A short burst over the Stats screen the first time a deck is 100% learned.
+  function confetti(host) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = h("canvas", "qz-confetti");
+    canvas.setAttribute("aria-hidden", "true");
+    host.append(canvas);
+    const dpr = window.devicePixelRatio || 1;
+    const W = host.clientWidth, H = host.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const css = getComputedStyle(host);
+    const pick = (v, f) => (css.getPropertyValue(v).trim() || f);
+    const colors = [pick("--accent", "#3b4ed6"), pick("--know", "#13896a"), pick("--star", "#e3a000"), pick("--learning", "#d9772a"), "#e8508a", "#4fb3e8"];
+    const bits = [];
+    for (let i = 0; i < 160; i++) {
+      const fromLeft = i % 2 === 0;
+      bits.push({
+        x: fromLeft ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.3),
+        vx: (fromLeft ? 1 : -1) * (5 + Math.random() * 7), vy: -(8 + Math.random() * 9),
+        w: 6 + Math.random() * 6, hgt: 4 + Math.random() * 4,
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+        wob: Math.random() * Math.PI * 2, color: colors[i % colors.length],
+      });
+    }
+    const start = performance.now(), LIFE = 2600;
+    function frame(now) {
+      const t = now - start;
+      ctx.clearRect(0, 0, W, H);
+      const fade = t > LIFE - 600 ? Math.max(0, (LIFE - t) / 600) : 1;
+      bits.forEach((b) => {
+        b.vy += 0.28; b.vx *= 0.985; b.vy *= 0.99;
+        b.wob += 0.15; b.x += b.vx + Math.sin(b.wob) * 0.6; b.y += b.vy; b.rot += b.vr;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+        ctx.scale(1, Math.abs(Math.cos(b.wob)) * 0.7 + 0.3); // flutter
+        ctx.fillStyle = b.color;
+        ctx.fillRect(-b.w / 2, -b.hgt / 2, b.w, b.hgt);
+        ctx.restore();
+      });
+      if (t < LIFE) requestAnimationFrame(frame);
+      else canvas.remove();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.QZ_STATS = { render, hideTip, confetti };
 })();
