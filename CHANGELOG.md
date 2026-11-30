@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.23
+
+- **Card picker: Random.** A small **Random** box next to the "Add after last card" switch makes Add 5, 10 and 20 pick unticked cards from anywhere in the deck (only from search matches, if you've searched). The **Add cards** button at the end of a round picks at random too.
+- **Add all shown** is now just **Add all**, and the picker's buttons are a little tighter, so the whole row fits on one line.
+- Fixed the card picker's search box in the Tokyo, Edinburgh and Sapporo themes, where the text area and the "Both sides" dropdown looked like two separate boxes.
+
 ## v1.22
 
 - **Confetti** now drifts down from the top of the window, more slowly and for longer (about five seconds), and stops when you leave the Stats screen.

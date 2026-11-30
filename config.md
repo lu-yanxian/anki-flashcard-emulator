@@ -13,6 +13,7 @@ Most of these are set from the add-on's own windows, so you rarely need to edit 
 - `study.starred_only`: study only the cards you've starred.
 - `study.track_stats`: keep statistics (cards answered, time studied, streaks) for the Stats screen. On by default; stored in `user_files/<profile>/stats.json`.
 - `study.add_from`: where Add 5, 10 and 20 in the card picker (and "Add cards" at the end of a round) start: `"last"` (after the last chosen card, the default) or `"start"` (the top of the deck).
+- `study.add_random`: when `true`, Add 5, 10 and 20 (and "Add cards" at the end of a round) pick unticked cards at random from the whole deck, ignoring `add_from` (default `false`). This is the **Random** box in the card picker.
 - `study.clock_visible`: whether the running timer and stopwatch show their times in the top bar (`true`, the default). When `false` they keep running out of sight (the **Hide** switch).
 - `study.clock_minutes`: the timer length last chosen, in minutes (default `25`).
 - `study.search_in`: what the card picker's search looks in: `""` for both sides (the default), `"front"`, `"back"`, `"tags"`, or the name of a note field such as `"field:Pinyin"`.

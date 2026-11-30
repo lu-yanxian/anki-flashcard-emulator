@@ -40,7 +40,7 @@
   const settings = Object.assign(
     { shuffle: false, start_side: "front", track_progress: true, starred_only: false, front_size: 180, back_size: 140,
       mode: "flashcards", match_pairs: 6, choose_on_open: true, autoplay_audio: false,
-      learn_types: "both", any_line: true, auto_advance: true, tag_still_learning: false, track_stats: true, add_from: "last", clock_visible: true, clock_minutes: 25, search_in: "", fit_text: true, fit_floor: 70, fit_sides: "both", theme: "classic", effects: {}, sapporo_dark: false },
+      learn_types: "both", any_line: true, auto_advance: true, tag_still_learning: false, track_stats: true, add_from: "last", add_random: false, clock_visible: true, clock_minutes: 25, search_in: "", fit_text: true, fit_floor: 70, fit_sides: "both", theme: "classic", effects: {}, sapporo_dark: false },
     DATA.settings || {},
     DATA.deckSizes || {} // text sizes saved for this deck win over the general ones
   );
@@ -919,10 +919,17 @@
 
   const GROW_BY = 10;
 
+  function poolIdxAll() { return cards.map((_, i) => i); }
   function nextBatch() {
     if (!selected.size) return null;
     const sel = [...selected].map((id) => idxById.get(id)).filter((i) => i != null).sort((a, b) => a - b);
     if (!sel.length) return null;
+    if (settings.add_random) {
+      const pool = poolIdxAll().filter((i) => !selected.has(cards[i].id));
+      const add = shuffled(pool).slice(0, GROW_BY).sort((a, b) => a - b);
+      if (!add.length) return null;
+      return { add, label: "Add " + add.length + " random card" + (add.length === 1 ? "" : "s") + " (" + (sel.length + add.length) + " in all)" };
+    }
     const last = settings.add_from === "start" ? -1 : sel[sel.length - 1];
     const add = [];
     for (let i = last + 1; i < cards.length && add.length < GROW_BY; i++) {
@@ -2065,6 +2072,10 @@
   }
   function addNext(n) {
     const open = visibleIdx().filter((i) => !picker.draft.has(cards[i].id));
+    if (settings.add_random) { // any unticked cards shown, picked at random
+      setRows(shuffled(open).slice(0, n), true, true);
+      return;
+    }
     const last = settings.add_from === "start" ? -1 : lastChosenIdx(picker.draft);
     // after the last chosen card first, then from the top if that runs out
     const next = open.filter((i) => i > last).concat(open.filter((i) => i <= last)).slice(0, n);
@@ -2072,13 +2083,22 @@
   }
   function syncAddFrom() {
     const v = settings.add_from === "start" ? "start" : "last";
+    const rnd = !!settings.add_random;
+    $("qzAddRandom").checked = rnd;
+    $("qzAddFrom").closest(".qz-addfrom").classList.toggle("off", rnd); // doesn't apply to random picks
+    $("qzAddFrom").disabled = rnd;
     $("qzAddFrom").checked = v === "last";
     $("qzAddFromText").textContent = v === "start" ? "Add from start of deck" : "Add after last card";
-    $("qzSelHint").textContent = (v === "start"
+    $("qzSelHint").textContent = (rnd
+      ? "Add 5, 10 and 20 pick unticked cards at random."
+      : v === "start"
       ? "Add 5, 10 and 20 take the next unticked cards from the start of the deck."
       : "Add 5, 10 and 20 take the next unticked cards after the last one chosen (from the start if none are).") +
       " Shift-click selects a range.";
   }
+  $("qzAddRandom").addEventListener("change", (e) => {
+    settings.add_random = e.target.checked; saveSettings(); syncAddFrom();
+  });
   $("qzAddFrom").addEventListener("change", (e) => {
     settings.add_from = e.target.checked ? "last" : "start"; saveSettings(); syncAddFrom();
   });

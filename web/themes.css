@@ -549,15 +549,21 @@
 .qz[data-theme="tokyo"] .qz-type input,
 .qz[data-theme="edinburgh"] .qz-type input,
 .qz[data-theme="sapporo"] .qz-type input,
-.qz[data-theme="tokyo"] .qz-select-tools input[type="search"],
-.qz[data-theme="edinburgh"] .qz-select-tools input[type="search"],
-.qz[data-theme="sapporo"] .qz-select-tools input[type="search"] {
+.qz[data-theme="tokyo"] .qz-search,
+.qz[data-theme="edinburgh"] .qz-search,
+.qz[data-theme="sapporo"] .qz-search {
   background: var(--face);
   color: var(--card-ink);
   color-scheme: light;
 }
-.qz[data-theme="tokyo"] .qz-type input,
-.qz[data-theme="tokyo"] .qz-select-tools input[type="search"] { color-scheme: dark; box-shadow: inset 0 0 0 1px rgba(226, 52, 42, 0.5); }
+/* the card picker's search box is one field: the input inside stays clear */
+.qz[data-theme] .qz-search input[type="search"] { background: transparent; color: var(--card-ink); box-shadow: none; }
+.qz[data-theme] .qz-search > svg, .qz[data-theme] .qz-search-in { color: color-mix(in srgb, var(--card-ink) 60%, transparent); }
+.qz[data-theme] .qz-search-in.set { color: var(--accent); }
+.qz[data-theme] .qz-search-in:hover { color: var(--card-ink); }
+.qz[data-theme] .qz-search input[type="search"]::placeholder { color: color-mix(in srgb, var(--card-ink) 55%, transparent); opacity: 1; }
+.qz[data-theme="tokyo"] .qz-type input { color-scheme: dark; box-shadow: inset 0 0 0 1px rgba(226, 52, 42, 0.5); }
+.qz[data-theme="tokyo"] .qz-search { color-scheme: dark; border-color: rgba(226, 52, 42, 0.5); }
 .qz[data-theme] .qz-row.on { background: var(--accent-soft); }
 .qz[data-theme] .qz-row-num .qz-row-star { color: var(--star); }
 
@@ -596,5 +602,5 @@
 .qz[data-theme="sapporo"].sap-dark .qz-tile,
 .qz[data-theme="sapporo"].sap-dark .qz-choice { box-shadow: inset 0 0 0 1px rgba(143, 168, 216, 0.4), var(--shadow); }
 .qz[data-theme="sapporo"].sap-dark .qz-tile.selected { background: linear-gradient(rgba(143, 207, 234, 0.2), rgba(143, 207, 234, 0.2)), var(--face); }
-.qz[data-theme="sapporo"].sap-dark .qz-type input,
-.qz[data-theme="sapporo"].sap-dark .qz-select-tools input[type="search"] { color-scheme: dark; box-shadow: inset 0 0 0 1px rgba(143, 168, 216, 0.4); }
+.qz[data-theme="sapporo"].sap-dark .qz-type input { color-scheme: dark; box-shadow: inset 0 0 0 1px rgba(143, 168, 216, 0.4); }
+.qz[data-theme="sapporo"].sap-dark .qz-search { color-scheme: dark; border-color: rgba(143, 168, 216, 0.4); }

@@ -84,6 +84,7 @@ DEFAULTS: dict[str, Any] = {
         "tag_still_learning": False,
         "track_stats": True,
         "add_from": "last",
+        "add_random": False,
         "clock_visible": True,
         "clock_minutes": 25,
         "search_in": "",
