@@ -1,6 +1,8 @@
 # Flashcard Emulator for Anki
 
-Study any Anki deck the way you would on Quizlet: flip through Flashcards, work through Learn and Write, or race the clock in Match. It works for anything you keep in Anki, whether that's vocabulary, anatomy, case law or capital cities. Choose exactly which cards to study, grow the set as you learn, and pick one of six themes.
+A straightforward, easy to use, and very powerful add-on allowing you to study any deck like actual flashcards, complete with a match game, learn mode, write mode, built-in timer + stopwatch, and statistics.
+
+Study any Anki deck the way you would on Quizlet: flip through Flashcards, work through Learn and Write, or race the clock in Match. It works for anything you keep in Anki, whether that's vocabulary, anatomy, case law or capital cities. Choose exactly which cards to study, grow the set as you learn, and pick through six different themes.
 
 Studying here never changes Anki's scheduling. Reviews, due dates and stats stay exactly as they were.
 
@@ -123,6 +125,12 @@ This writes `flashcard_emulator_v<version>.ankiaddon` next to the script (the ve
 
 ## Credits
 
-The theme fonts are under the SIL Open Font License, and the traditional/simplified Chinese character table comes from hanziconv by Bernard Yue (Apache License 2.0). See `CREDITS.txt` and the `licenses` folders.
+The theme fonts are under the SIL Open Font License, and the traditional/simplified Chinese character table comes from hanziconv by Bernard Yue (Apache License 2.0). See `CREDITS.txt` and the `licenses` folders in the add-on repo.
+
+## Feedback
+
+This add-on is a work in progress and is currently receiving frequent updates.
+
+If you have any complaints or suggestions, I would greatly appreciate them.
 
 [^languages]: **Chinese:** pinyin tone marks and tone numbers are optional, ü can be typed as `v` or `u:`, and traditional and simplified characters count as the same. **Tibetan:** answers can be typed in Wylie, and tsheg and shad are ignored.
