@@ -599,6 +599,8 @@ class FlashcardViewer(QDialog):
             )
         )
         self.web.stdHtml(body, css=[], js=[], head=head, context=self, default_css=False)
+        # keys go to the page straight away, also after switching decks
+        self.web.setFocus()
 
     def _switch_deck(self, deck_name: str, clock: Any) -> None:
         """Load another deck in this window. The extra search from the setup
@@ -1000,6 +1002,7 @@ def open_stats() -> None:
         viewer.show()
         viewer.raise_()
         viewer.activateWindow()
+        viewer.web.setFocus()
         viewer.web.eval("window.qzOpenStats && window.qzOpenStats();")
         return
     conf = get_config()

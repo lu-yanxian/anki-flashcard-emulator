@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.30
+
+- Keyboard shortcuts work straight away after switching decks or opening Stats from the menu bar (the study page now takes keyboard focus).
+- **D** (Switch deck) is listed with the other shortcuts in Options.
+
 ## v1.29
 
 - Changing theme no longer shows a pop-up with the theme's name.
