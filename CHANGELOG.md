@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.29
+
+- Changing theme no longer shows a pop-up with the theme's name.
+
 ## v1.28
 
 - **Stats:** removed the explanation under the cards bar, so the page is shorter and fits without scrolling in more window sizes.

@@ -2376,8 +2376,6 @@
     rerenderAll();
     if (save && changed) {
       saveSettings();
-      const t = THEMES.find((x) => x.id === id);
-      if (typeof toast === "function") toast(t.name);
     }
   }
 
