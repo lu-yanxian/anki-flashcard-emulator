@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.28
+
+- **Stats:** removed the explanation under the cards bar, so the page is shorter and fits without scrolling in more window sizes.
+- **Themed scroll bars:** thinner, rounded and tinted to match each theme, everywhere in the add-on.
+
 ## v1.27
 
 - **Switch decks without leaving.** Click the deck name in the top-left corner (or press **D**) to pick another deck from a list of all your decks, with a search box. Your place in the current deck is saved, and the new deck opens in the same window with your theme, mode and any running timer or stopwatch carried over.

@@ -1522,3 +1522,16 @@ html.night-mode body { background: #11141f; }
   font-family: var(--num-font);
 }
 .qz-face, .qz-q-card, .qz-choice, .qz-tile { color: var(--card-ink); }
+
+/* themed scroll bars: thin, rounded, in the theme's ink colour */
+.qz { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
+.qz ::-webkit-scrollbar { width: 10px; height: 10px; }
+.qz ::-webkit-scrollbar-track { background: transparent; }
+.qz ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background-clip: padding-box;
+}
+.qz ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+.qz ::-webkit-scrollbar-corner { background: transparent; }

@@ -105,9 +105,6 @@
     if (d.scope === "deck" && c.total && c.learned >= c.total) {
       s.append(h("p", "qz-stats-done", "Every card in this deck is learned."));
     }
-    const foot = "A card counts as learned once you get it right " + d.learnedRule + " times in a row. Miss a learned card and it needs review until you get it right " + d.learnedRule + " times in a row again." +
-      (c.trouble ? " " + c.trouble + " are trouble cards (missed twice or more)." : "");
-    s.append(h("p", "qz-stats-foot", foot));
     return s;
   }
 
