@@ -79,6 +79,8 @@ Each city theme has an optional background animation, off until you switch it on
 
 ## Install
 
+**From AnkiWeb (recommended):** in Anki, go to *Tools → Add-ons → Get Add-ons…* and enter the code **478330694**, then restart Anki. The add-on's AnkiWeb page is [here](https://ankiweb.net/shared/info/478330694).
+
 **From a release:** download the latest `flashcard_emulator_v….ankiaddon` file and open it with Anki (or use *Tools → Add-ons → Install from file…*). Restart Anki.
 
 **From the source:** copy this folder into Anki's add-ons folder (*Tools → Add-ons → View Files*) as `quizlet_emulator`, then restart Anki. Keeping that folder name means updates replace the add-on in place and keep your saved data.
