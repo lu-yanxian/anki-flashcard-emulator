@@ -79,6 +79,15 @@
 .qz-stats-stack i:first-child { border-radius: 4px 3px 3px 4px; }
 .qz-stats-stack i:last-child { border-radius: 3px 4px 4px 3px; }
 .seg-learned { background: var(--know); }
+/* Needs review: a brown made from the theme's own Still learning colour,
+   tuned per theme so it stays brown and readable */
+.seg-review { background: var(--review); }
+.qz { --review: color-mix(in srgb, color-mix(in srgb, var(--learning) 40%, #3a281d) 88%, var(--surface)); }
+.qz[data-theme="edinburgh"] { --review: color-mix(in srgb, color-mix(in srgb, var(--learning) 52%, #3a281d) 85%, var(--surface)); }
+.qz[data-theme="tokyo"],
+.qz.night:not([data-theme]) { --review: color-mix(in srgb, var(--learning) 25%, #7a5038); }
+.qz[data-theme="pittsburgh"] { --review: color-mix(in srgb, color-mix(in srgb, var(--gold) 45%, #5a3a1e) 72%, var(--surface)); }
+.qz[data-theme="sapporo"] { --review: var(--muted); }
 .seg-learning { background: var(--learning); }
 .seg-new, .seg-empty { background: color-mix(in srgb, var(--ink) 13%, transparent); }
 .seg-empty { flex: 1; }
@@ -121,8 +130,17 @@
 .qz-bar-col i { display: block; width: min(100%, 22px); background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
 .qz-bar-col i.zero { height: 0 !important; }
 .qz-bar-col i { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
-.qz-bar-col i b.learned { display: block; background: var(--know); border-top: 2px solid var(--surface); }
-.qz-bar-col i b.learned.all { border-top: 0; }
+.qz-bar-col i b.part { display: block; border-top: 2px solid var(--surface); }
+.qz-bar-col i.full b.part:first-child { border-top: 0; }
+.qz-bar-col i b.learned, .seg-day-learned { background: var(--day-learned); }
+.qz-bar-col i b.reviewed, .seg-day-reviewed { background: var(--day-reviewed); }
+.qz-bar-col i b.forgot, .seg-day-forgot { background: var(--day-forgot); }
+/* the two-week chart's parts, from each theme's own colours, kept clear of
+   the bar colour (the theme accent) */
+.qz { --day-learned: var(--know); --day-reviewed: color-mix(in srgb, var(--know) 55%, var(--surface)); --day-forgot: var(--muted); }
+.qz[data-theme="tokyo"] { --day-learned: var(--star); --day-reviewed: color-mix(in srgb, var(--star) 55%, var(--surface)); }
+.qz[data-theme="pittsburgh"] { --day-learned: var(--gold); --day-reviewed: color-mix(in srgb, var(--gold) 50%, var(--surface)); }
+.qz[data-theme="sapporo"] { --day-learned: var(--cobalt); --day-reviewed: var(--steel); }
 .qz-bars-legend { margin-top: 6px; font-size: 12.5px; }
 .seg-answered { background: var(--accent); }
 .qz-stats-done { margin: 10px 0 0; font-weight: 600; color: var(--know); }

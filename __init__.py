@@ -261,7 +261,7 @@ def save_session(did: int, session: dict | None) -> None:
     _write_json("sessions.json", data)
 
 
-# Per-card results across sessions: {cid: [misses, times seen, correct streak]}
+# Per-card results across sessions: {cid: [misses, times seen, correct streak, ever learned]}
 def load_history() -> dict[str, list]:
     data = _read_json("history.json").get("cards", {})
     return data if isinstance(data, dict) else {}
@@ -661,6 +661,7 @@ class FlashcardViewer(QDialog):
         key = str(cid)
         prev = self.history.get(key)
         miss, seen, streak = (prev or [0, 0, 0])[:3]
+        ever = qstats.was_learned(prev)
         was_learned = streak >= qstats.LEARNED_STREAK
         seen += 1
         if ok:
@@ -668,17 +669,22 @@ class FlashcardViewer(QDialog):
         else:
             miss += 1
             streak = 0
-        self.history[key] = [miss, seen, streak]
+        ever = ever or streak >= qstats.LEARNED_STREAK
+        self.history[key] = [miss, seen, streak, int(ever)]
         self._hist_undo[cid] = prev
         self._hist_timer.start(1500)
 
         if self._tracking():
             day = qstats.today()
-            learned = int(not was_learned and streak >= qstats.LEARNED_STREAK)
+            # learned for the first time / learned again after forgetting / forgotten
+            became = not was_learned and streak >= qstats.LEARNED_STREAK
+            learned = int(became and not qstats.was_learned(prev))
+            relearned = int(became and qstats.was_learned(prev))
+            forgot = int(was_learned and not ok)
             new_session = day not in self._session_days
             self._session_days.add(day)
-            self._bump(mode=mode, a=1, c=int(ok), l=learned, n=int(new_session))
-            self._stat_undo[cid] = (day, int(ok), learned, mode)
+            self._bump(mode=mode, a=1, c=int(ok), l=learned, r=relearned, f=forgot, n=int(new_session))
+            self._stat_undo[cid] = (day, int(ok), learned, relearned, forgot, mode)
 
         if self.conf["study"].get("tag_still_learning") and cid in self.cards_by_id:
             nid = self.cards_by_id[cid]["nid"]
@@ -692,8 +698,8 @@ class FlashcardViewer(QDialog):
     def _unrecord(self, cid: int) -> None:
         key = str(cid)
         if cid in self._stat_undo:
-            day, ok, learned, mode = self._stat_undo.pop(cid)
-            self._bump(mode=mode, sign=-1, date=day, a=1, c=ok, l=learned)
+            day, ok, learned, relearned, forgot, mode = self._stat_undo.pop(cid)
+            self._bump(mode=mode, sign=-1, date=day, a=1, c=ok, l=learned, r=relearned, f=forgot)
         if cid in self._hist_undo:
             prev = self._hist_undo.pop(cid)
             if prev is None:

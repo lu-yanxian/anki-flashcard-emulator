@@ -17,9 +17,9 @@ Studying here never changes Anki's scheduling. Reviews, due dates and stats stay
 
 ## Choosing cards
 
-The card picker lets you tick individual cards, search them (on both sides, one side, a single note field such as Pinyin, or tags; accents and capitals don't matter), or use **Add 5**, **Add 10**, **Add 20**, **Add starred**, **Add trouble cards** (cards you keep missing) and **Add all** (every card shown, so with a search it adds just the matches). Turn on **Random** to make Add 5, 10 and 20 pick cards from anywhere in the deck. Shift-click selects a range. The selection is remembered per deck.
+The card picker lets you tick individual cards, search them (on both sides, one side, a single note field such as Pinyin, or tags; accents and capitals don't matter), or use **Add 5**, **Add 10**, **Add 20**, **Add starred**, **Add review** (cards you'd learned and have since forgotten) and **Add all** (every card shown, so with a search it adds just the matches). Turn on **Random** to make Add 5, 10 and 20 pick cards from anywhere in the deck. Shift-click selects a range. The selection is remembered per deck.
 
-Add 5, 10 and 20 pick up after the last card you chose, so it's easy to work through a section in the middle of a deck; a small switch next to the buttons makes them add from the start of the deck instead. The pencil button on each row opens that card in Anki's Browse window.
+Add 5, 10 and 20 pick up after the furthest card you've chosen, so it's easy to work through a section in the middle of a deck; flip the switch next to the buttons and they continue after the card you selected last instead. **Undo** (or **Z**) takes back the last change to your selection. Each row has a star button to star or unstar the card, and a pencil button that opens it in Anki's Browse window.
 
 ![The card picker in the Edinburgh theme](docs/picker-edinburgh.png)
 
@@ -27,10 +27,10 @@ Add 5, 10 and 20 pick up after the last card you chose, so it's easy to work thr
 
 Press **P** or click **Stats** to see how you're doing, for the deck you're studying or across all your decks:
 
-- **Cards learned** in the deck, and how many are still being learned or not studied yet. A card counts as learned once you get it right twice in a row.
+- **Cards learned** in the deck, and how many need review (learned, then missed), are still being learned or haven't been studied yet. A card counts as learned once you get it right twice in a row.
 - **Day streak** and how many of the last 30 days you practised.
 - **Time studied**, counted only while you're actively answering.
-- **Accuracy**, an **activity calendar** of the last 26 weeks, cards answered and newly learned each day for the last two weeks, and a breakdown by mode with your best Match times.
+- **Accuracy**, an **activity calendar** of the last 26 weeks, cards answered each day for the last two weeks (with how many were newly learned, reviewed and forgotten), and a breakdown by mode with your best Match times.
 - With **All decks**, a table of every deck you've studied: cards learned, answers, time and when you last studied it.
 
 Learn every card in a deck and the Stats screen celebrates with a little confetti. Statistics are kept only on your computer, and you can turn them off in **Options**.

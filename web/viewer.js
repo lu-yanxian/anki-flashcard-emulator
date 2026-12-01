@@ -29,8 +29,8 @@
     cardsBtn: $("qzCardsBtn"), cardsBtnText: $("qzCardsBtnText"), optChoose: $("optChoose"),
     select: $("qzSelect"), selCount: $("qzSelCount"), selFilter: $("qzSelFilter"), selOnly: $("qzSelOnly"),
     add5: $("qzAdd5"), add10: $("qzAdd10"), add20: $("qzAdd20"), addStarred: $("qzAddStarred"), addAll: $("qzAddAll"),
-    clearSel: $("qzClearSel"), selList: $("qzSelList"), selCancel: $("qzSelCancel"), selApply: $("qzSelApply"),
-    addTrouble: $("qzAddTrouble"),
+    clearSel: $("qzClearSel"), selUndo: $("qzSelUndo"), selList: $("qzSelList"), selCancel: $("qzSelCancel"), selApply: $("qzSelApply"),
+    addReview: $("qzAddReview"),
     study: $("qzStudy"), matchHistory: $("qzMatchHistory"),
     resume: $("qzResume"), resumeText: $("qzResumeText"), resumeGo: $("qzResumeGo"), resumeFresh: $("qzResumeFresh"),
     optAnyLine: $("optAnyLine"), optAutoAdvance: $("optAutoAdvance"), optTag: $("optTag"), optTagNote: $("optTagNote"),
@@ -267,7 +267,9 @@
     const k = String(cid);
     histPrev.set(cid, hist[k] ? hist[k].slice() : null);
     const [m, n, streak] = hist[k] || [0, 0, 0];
+    const ever = wasLearned(hist[k]);
     hist[k] = ok ? [m, n + 1, streak + 1] : [m + 1, n + 1, 0];
+    hist[k].push(ever || hist[k][2] >= 2 ? 1 : 0); // same as stats.py was_learned
     send("result:" + cid + ":" + (ok ? 1 : 0) + ":" + (untag === false ? 0 : 1) + ":" + settings.mode);
   }
 
@@ -278,6 +280,20 @@
     if (prev) hist[String(cid)] = prev;
     else delete hist[String(cid)];
     send("unresult:" + cid);
+  }
+
+  // learned at some point (see stats.py was_learned for older entries)
+  function wasLearned(h) {
+    if (!h || h.length < 3) return false;
+    if (h.length >= 4) return !!h[3] || h[2] >= 2;
+    const earlierRight = h[1] - h[0] - h[2];
+    return h[2] >= 2 || (h[0] > 0 && earlierRight > h[0]);
+  }
+
+  // learned once, missed since, and not yet learned again (stats.py "review")
+  function isReview(cid) {
+    const h = hist[String(cid)];
+    return !!h && h.length >= 3 && h[1] > 0 && h[2] < 2 && wasLearned(h);
   }
 
   // missed at least twice, and not since put right three times in a row
@@ -930,7 +946,7 @@
       if (!add.length) return null;
       return { add, label: "Add " + add.length + " random card" + (add.length === 1 ? "" : "s") + " (" + (sel.length + add.length) + " in all)" };
     }
-    const last = settings.add_from === "start" ? -1 : sel[sel.length - 1];
+    const last = startAfter(selected);
     const add = [];
     for (let i = last + 1; i < cards.length && add.length < GROW_BY; i++) {
       if (!selected.has(cards[i].id)) add.push(i);
@@ -1957,9 +1973,19 @@
         '<span class="qz-row-num">' + (i + 1) + "</span>" +
         '<div class="qz-row-side"><div class="qz-row-host"></div></div>' +
         '<div class="qz-row-side"><div class="qz-row-host"></div></div>' +
+        '<button type="button" class="qz-row-starbtn" aria-label="Star card ' + (i + 1) + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg></button>' +
         '<button type="button" class="qz-row-edit" title="Edit in Browse" aria-label="Edit card ' + (i + 1) + ' in Browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>';
       el.addEventListener("click", (e) => {
         e.preventDefault();
+        if (e.target.closest(".qz-row-starbtn")) { // star or unstar, don't tick it
+          toggleStar(c);
+          paintRow(i);
+          updatePickerChrome();
+          const svg = picker.rows[i].star.firstChild;
+          if (stars.has(c.id)) animate(svg, [{ scale: "1", rotate: "0deg" }, { scale: "1.4", rotate: "18deg" }, { scale: "1", rotate: "0deg" }],
+            { duration: 380, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)" });
+          return;
+        }
         if (e.target.closest(".qz-row-edit")) { // open the card in Anki's Browse, don't tick it
           send("edit:" + c.id);
           return;
@@ -1970,7 +1996,7 @@
         // left boxes showing the opposite of the selection. Repaint after.
         setTimeout(() => changed.forEach(paintRow), 0);
       });
-      picker.rows.push({ el, box: el.firstChild, num: el.children[1], rendered: false });
+      picker.rows.push({ el, box: el.firstChild, num: el.children[1], star: el.querySelector(".qz-row-starbtn"), rendered: false });
       picker.observer.observe(el);
       frag.appendChild(el);
     });
@@ -1990,7 +2016,10 @@
     r.box.checked = on;
     r.el.classList.toggle("on", on);
     const h = hist[String(cards[i].id)];
-    r.num.innerHTML = (i + 1) + (stars.has(cards[i].id) ? '<span class="qz-row-star" aria-label="starred">\u2605</span>' : "") +
+    const starred = stars.has(cards[i].id);
+    r.star.setAttribute("aria-pressed", starred ? "true" : "false");
+    r.star.classList.toggle("on", starred);
+    r.num.innerHTML = (i + 1) +
       (isTrouble(cards[i].id) ? '<span class="qz-row-miss" title="Missed ' + h[0] + ' times">' + h[0] + "\u00d7</span>" : "");
   }
 
@@ -2023,18 +2052,40 @@
       n === 0 ? "Study all " + cards.length + " cards" : n === 1 ? "Study 1 card" : "Study " + n + " cards";
     els.add5.disabled = els.add10.disabled = els.add20.disabled = els.addAll.disabled = unselectedShown === 0;
     els.addStarred.disabled = !shown.some((i) => stars.has(cards[i].id) && !picker.draft.has(cards[i].id));
-    const trouble = shown.filter((i) => isTrouble(cards[i].id) && !picker.draft.has(cards[i].id)).length;
-    els.addTrouble.disabled = trouble === 0;
-    els.addTrouble.textContent = trouble ? "Add " + trouble + " trouble card" + (trouble === 1 ? "" : "s") : "Add trouble cards";
+    const review = shown.filter((i) => isReview(cards[i].id) && !picker.draft.has(cards[i].id)).length;
+    els.addReview.disabled = review === 0;
+
+
     els.clearSel.textContent = picker.filtered ? "Clear shown" : "Clear all";
     els.clearSel.disabled = !shown.some((i) => picker.draft.has(cards[i].id));
   }
 
-  function setRows(indexes, on, flash) {
+  // the card ticked most recently (by click, range or an Add button), for
+  // "Add after last selected"; kept for as long as the window is open
+  let recentPick = null;
+  // Undo in the picker: each change to the selection can be taken back
+  function pushUndo() {
+    picker.undo = picker.undo || [];
+    picker.undo.push({ draft: new Set(picker.draft), recent: recentPick });
+    if (picker.undo.length > 100) picker.undo.shift();
+    els.selUndo.disabled = false;
+  }
+  function undoSel() {
+    const prev = picker.undo && picker.undo.pop();
+    if (!prev) return;
+    picker.draft = prev.draft;
+    recentPick = prev.recent;
+    picker.rows.forEach((_, i) => paintRow(i));
+    els.selUndo.disabled = !picker.undo.length;
+    if (els.selOnly.checked) applyFilter(); else updatePickerChrome();
+  }
+  function setRows(indexes, on, flash, recent) {
+    if (indexes.some((i) => picker.draft.has(cards[i].id) !== on)) pushUndo();
     indexes.forEach((i) => {
       if (on) picker.draft.add(cards[i].id); else picker.draft.delete(cards[i].id);
       paintRow(i);
     });
+    if (on && indexes.length) recentPick = cards[recent != null ? recent : indexes[indexes.length - 1]].id;
     if (flash && indexes.length) {
       indexes.forEach((i) => {
         const el = picker.rows[i].el;
@@ -2053,7 +2104,7 @@
       const lo = Math.min(picker.anchor, i), hi = Math.max(picker.anchor, i);
       const range = [];
       for (let k = lo; k <= hi; k++) if (!picker.rows[k].el.hidden) range.push(k);
-      setRows(range, on, false);
+      setRows(range, on, false, i); // the card clicked, whichever end of the range it's at
       picker.anchor = i;
       return range;
     }
@@ -2070,37 +2121,44 @@
     ids.forEach((id) => { const i = idxById.get(id); if (i != null && i > last) last = i; });
     return last;
   }
+  // where Add 5/10/20 continue from: the furthest card chosen in deck order
+  // ("last"), or the card selected most recently ("recent"), if it's still chosen
+  function startAfter(ids) {
+    if (settings.add_from === "recent" && recentPick != null && ids.has(recentPick)) return idxById.get(recentPick);
+    return lastChosenIdx(ids);
+  }
   function addNext(n) {
     const open = visibleIdx().filter((i) => !picker.draft.has(cards[i].id));
     if (settings.add_random) { // any unticked cards shown, picked at random
       setRows(shuffled(open).slice(0, n), true, true);
       return;
     }
-    const last = settings.add_from === "start" ? -1 : lastChosenIdx(picker.draft);
-    // after the last chosen card first, then from the top if that runs out
+    const last = startAfter(picker.draft);
+    // after that card first, then from the top if that runs out
     const next = open.filter((i) => i > last).concat(open.filter((i) => i <= last)).slice(0, n);
     setRows(next, true, true);
   }
   function syncAddFrom() {
-    const v = settings.add_from === "start" ? "start" : "last";
+    if (settings.add_from !== "recent") settings.add_from = "last"; // "start" from older versions
+    const v = settings.add_from;
     const rnd = !!settings.add_random;
     $("qzAddRandom").checked = rnd;
     $("qzAddFrom").closest(".qz-addfrom").classList.toggle("off", rnd); // doesn't apply to random picks
     $("qzAddFrom").disabled = rnd;
     $("qzAddFrom").checked = v === "last";
-    $("qzAddFromText").textContent = v === "start" ? "Add from start of deck" : "Add after last card";
+    $("qzAddFromText").textContent = v === "recent" ? "Add after last selected" : "Add after last card";
     $("qzSelHint").textContent = (rnd
       ? "Add 5, 10 and 20 pick unticked cards at random."
-      : v === "start"
-      ? "Add 5, 10 and 20 take the next unticked cards from the start of the deck."
-      : "Add 5, 10 and 20 take the next unticked cards after the last one chosen (from the start if none are).") +
+      : v === "recent"
+      ? "Add 5, 10 and 20 take the next unticked cards after the one you selected last."
+      : "Add 5, 10 and 20 take the next unticked cards after the last one in the deck you've chosen.") +
       " Shift-click selects a range.";
   }
   $("qzAddRandom").addEventListener("change", (e) => {
     settings.add_random = e.target.checked; saveSettings(); syncAddFrom();
   });
   $("qzAddFrom").addEventListener("change", (e) => {
-    settings.add_from = e.target.checked ? "last" : "start"; saveSettings(); syncAddFrom();
+    settings.add_from = e.target.checked ? "last" : "recent"; saveSettings(); syncAddFrom();
   });
 
   function openPicker(initial) {
@@ -2112,6 +2170,8 @@
     picker.initial = initial;
     pauseClockFor();
     picker.draft = new Set(selected);
+    picker.undo = [];
+    els.selUndo.disabled = true;
     picker.anchor = -1;
     picker.rows.forEach((_, i) => paintRow(i));
     syncAddFrom();
@@ -2152,8 +2212,8 @@
   els.add10.addEventListener("click", () => addNext(10));
   els.add20.addEventListener("click", () => addNext(20));
   els.addAll.addEventListener("click", () => addNext(Infinity));
-  els.addTrouble.addEventListener("click", () =>
-    setRows(visibleIdx().filter((i) => isTrouble(cards[i].id) && !picker.draft.has(cards[i].id)), true, true)
+  els.addReview.addEventListener("click", () =>
+    setRows(visibleIdx().filter((i) => isReview(cards[i].id) && !picker.draft.has(cards[i].id)), true, true)
   );
   els.addStarred.addEventListener("click", () =>
     setRows(visibleIdx().filter((i) => stars.has(cards[i].id) && !picker.draft.has(cards[i].id)), true, true)
@@ -2161,6 +2221,13 @@
   els.clearSel.addEventListener("click", () =>
     setRows(visibleIdx().filter((i) => picker.draft.has(cards[i].id)), false, false)
   );
+  els.selUndo.addEventListener("click", undoSel);
+  document.addEventListener("keydown", (e) => { // Z or Ctrl+Z undoes in the picker too
+    if (!picker.open || optionsOpen() || statsView.open) return;
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" && t.type !== "checkbox" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+    if (e.key.toLowerCase() === "z" && !e.altKey && !e.metaKey) { e.preventDefault(); undoSel(); }
+  });
   els.selCancel.addEventListener("click", () => closePicker(false));
   els.selApply.addEventListener("click", () => closePicker(true));
 

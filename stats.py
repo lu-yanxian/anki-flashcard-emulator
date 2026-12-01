@@ -2,15 +2,19 @@
 Statistics: what the Stats screen shows, worked out from two records.
 
 - The answer history (user_files/<profile>/history.json), kept for every card
-  whether statistics are on or not: [misses, times seen, correct streak].
-  A card counts as learned once its streak reaches LEARNED_STREAK, the same
-  rule Learn uses; a miss sets the streak back to 0.
+  whether statistics are on or not: [misses, times seen, correct streak,
+  ever learned (1/0)]. A card counts as learned once its streak reaches
+  LEARNED_STREAK, the same rule Learn uses; a miss sets the streak back to 0.
+  A card that was learned and then missed needs review until it's learned
+  again; one that hasn't been learned yet is still learning.
 - The daily log (stats.json), kept only while statistics are on:
   {"days": {"2026-11-11": {"<deck id>": {...counters...}}}}
 
 Counters for one deck on one day:
   a  cards answered        c  answered right       s  seconds studied
   n  study sessions        l  cards newly learned  g  Match games played
+  r  cards learned again after being forgotten (reviewed)
+  f  learned cards missed (forgotten: they now need review)
   m  answers per mode: {"flashcards": n, "learn": n, "write": n}
 
 This module only depends on `anki`, not `aqt`.
@@ -24,7 +28,7 @@ from typing import Any
 from anki.collection import Collection, SearchNode
 
 LEARNED_STREAK = 2
-COUNTERS = ("a", "c", "s", "n", "l", "g")
+COUNTERS = ("a", "c", "s", "n", "l", "g", "r", "f")
 MODES = ("flashcards", "learn", "write")
 HEATMAP_DAYS = 26 * 7
 
@@ -61,10 +65,33 @@ def _sum(records: list[dict]) -> dict:
     return out
 
 
+def was_learned(entry: list | None) -> bool:
+    """Whether a card has ever been learned (reached the learned streak).
+
+    Newer history entries carry this as a fourth item. For older ones it is
+    worked out where the counts prove it: the right answers before the
+    current run (right - streak) fall into at most `misses` runs, one before
+    each miss, so if there are more of them than that, some run was at least
+    two long, and the card was learned before it was missed.
+    """
+    if not entry or len(entry) < 3:
+        return False
+    if len(entry) >= 4:
+        return bool(entry[3]) or entry[2] >= LEARNED_STREAK
+    miss, seen, streak = entry[0], entry[1], entry[2]
+    if streak >= LEARNED_STREAK:
+        return True
+    earlier_right = (seen - miss) - streak
+    return miss > 0 and earlier_right > miss
+
+
 def _classify(entry: list | None) -> str:
+    """new, learned, review (learned once, then missed) or learning."""
     if not entry or len(entry) < 3 or not entry[1]:
         return "new"
-    return "learned" if entry[2] >= LEARNED_STREAK else "learning"
+    if entry[2] >= LEARNED_STREAK:
+        return "learned"
+    return "review" if was_learned(entry) else "learning"
 
 
 def _is_trouble(entry: list | None) -> bool:
@@ -79,7 +106,7 @@ def _deck_cards(col: Collection, deck_name: str, include_suspended: bool) -> lis
 
 
 def _card_counts(cids: list[int], hist: dict) -> dict:
-    counts = {"total": len(cids), "learned": 0, "learning": 0, "new": 0, "trouble": 0}
+    counts = {"total": len(cids), "learned": 0, "review": 0, "learning": 0, "new": 0, "trouble": 0}
     for cid in cids:
         entry = hist.get(str(cid))
         counts[_classify(entry)] += 1
@@ -148,7 +175,7 @@ def build_stats(
     for i in range(HEATMAP_DAYS - 1, -1, -1):
         d = (now - dt.timedelta(days=i)).isoformat()
         t = per_day.get(d) or _sum([])
-        series.append([d, t["a"], t["c"], round(t["s"]), t["g"], t["l"]])
+        series.append([d, t["a"], t["c"], round(t["s"]), t["g"], t["l"], t["r"], t["f"]])
 
     # cards: this deck's cards, or every card that still exists for all decks
     if deck_id:
@@ -196,7 +223,8 @@ def build_stats(
         },
         "last30": {"answers": last30["a"], "correct": last30["c"], "seconds": round(last30["s"]),
                    "days": len([d for d in active if d >= (now - dt.timedelta(days=29)).isoformat()])},
-        "last7": {"answers": last7["a"], "seconds": round(last7["s"]), "learned": last7["l"]},
+        "last7": {"answers": last7["a"], "seconds": round(last7["s"]), "learned": last7["l"],
+                  "relearned": last7["r"], "forgot": last7["f"]},
         "streak": {"current": current, "longest": longest},
         "series": series,
         "decks": decks,

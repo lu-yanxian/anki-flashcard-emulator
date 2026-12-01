@@ -82,6 +82,7 @@
     const s = section("Cards", d.scope === "deck" ? c.total + " in this deck" : c.total + " in your collection");
     const parts = [
       ["learned", "Learned", c.learned],
+      ["review", "Needs review", c.review || 0],
       ["learning", "Still learning", c.learning],
       ["new", "Not studied yet", c.new],
     ];
@@ -104,7 +105,7 @@
     if (d.scope === "deck" && c.total && c.learned >= c.total) {
       s.append(h("p", "qz-stats-done", "Every card in this deck is learned."));
     }
-    const foot = "A card counts as learned once you get it right " + d.learnedRule + " times in a row; a miss puts it back to still learning." +
+    const foot = "A card counts as learned once you get it right " + d.learnedRule + " times in a row. Miss a learned card and it needs review until you get it right " + d.learnedRule + " times in a row again." +
       (c.trouble ? " " + c.trouble + " are trouble cards (missed twice or more)." : "");
     s.append(h("p", "qz-stats-foot", foot));
     return s;
@@ -125,7 +126,7 @@
     months.style.setProperty("--weeks", Math.ceil((lead + series.length) / 7));
     for (let i = 0; i < lead; i++) grid.append(h("i", "pad"));
     let lastMonth = -1;
-    series.forEach(([iso, a, c, sec, g, l], i) => {
+    series.forEach(([iso, a, c, sec, g, l, r, f], i) => {
       const cell = h("i", "lv" + level(a));
       const date = dateOf(iso);
       if (date.getDate() <= 7 && date.getDay() === 1 && date.getMonth() !== lastMonth) {
@@ -138,6 +139,8 @@
       if (a || sec || g) {
         if (a) lines.push(fmtInt(a) + " card" + (a === 1 ? "" : "s") + " answered, " + pct(c, a) + "% right");
         if (l) lines.push(fmtInt(l) + " newly learned");
+        if (r) lines.push(fmtInt(r) + " reviewed (learned again)");
+        if (f) lines.push(fmtInt(f) + " forgotten (now need review)");
         if (sec) lines.push(fmtTime(sec) + " studied");
         if (g) lines.push(g + " Match game" + (g === 1 ? "" : "s"));
       } else lines.push("No study");
@@ -158,35 +161,51 @@
     return s;
   }
 
+  // inside each day's bar, from the bottom: cards newly learned, cards
+  // reviewed (learned again after being forgotten) and cards forgotten
+  const DAY_PARTS = [
+    [5, "learned", "Newly learned", "newly learned"],
+    [6, "reviewed", "Reviewed", "reviewed (learned again)"],
+    [7, "forgot", "Forgotten", "forgotten (now need review)"],
+  ];
   function recentBars(d) {
     const days = d.series.slice(-14);
-    const s = section("Last two weeks", "cards answered and learned each day");
+    const s = section("Last two weeks", "cards answered each day");
     const max = Math.max(1, ...days.map((x) => x[1]));
     const chart = h("div", "qz-bars");
     const axis = h("div", "qz-bars-axis");
     axis.append(h("span", "", fmtInt(max)), h("span", "", "0"));
     const plot = h("div", "qz-bars-plot");
-    days.forEach(([iso, a, c, sec, g, l]) => {
-      l = Math.min(l || 0, a);
+    days.forEach((day) => {
+      const [iso, a, c, sec] = day;
       const col = h("div", "qz-bar-col");
       const bar = h("i", a ? "" : "zero");
       bar.style.height = (a / max) * 100 + "%";
-      if (l) {
-        const learned = h("b", "learned" + (l >= a ? " all" : ""));
-        learned.style.height = (l / a) * 100 + "%";
-        bar.append(learned);
-      }
+      let left = a;
+      const parts = [];
+      DAY_PARTS.forEach(([k, cls]) => {
+        const n = Math.min(day[k] || 0, left);
+        left -= n;
+        if (n) parts.push([cls, n]);
+      });
+      // stack from the bottom: the column runs bottom-up, so add in reverse
+      parts.slice().reverse().forEach(([cls, n], j) => {
+        const seg = h("b", "part " + cls);
+        seg.style.height = (n / a) * 100 + "%";
+        bar.append(seg);
+      });
+      if (parts.length && left === 0) bar.classList.add("full");
       col.append(bar, h("span", "qz-bar-x" + (iso === d.today ? " today" : ""), dateOf(iso).toLocaleDateString(undefined, { weekday: "narrow" })));
       hoverable(col, [dayLabel(iso),
         ...(a ? [fmtInt(a) + " answered, " + pct(c, a) + "% right"] : ["No study"]),
-        ...(l ? [fmtInt(l) + " newly learned"] : []),
+        ...DAY_PARTS.filter(([k]) => day[k]).map(([k, , , words]) => fmtInt(day[k]) + " " + words),
         ...(sec ? [fmtTime(sec) + " studied"] : [])]);
       plot.append(col);
     });
     chart.append(axis, plot);
     const legend = h("ul", "qz-stats-legend qz-bars-legend");
-    const learnedTotal = days.reduce((n, x) => n + Math.min(x[5] || 0, x[1]), 0);
-    [["seg-answered", "Answered", days.reduce((n, x) => n + x[1], 0)], ["seg-learned", "Newly learned", learnedTotal]].forEach(([cls, name, n]) => {
+    const sum = (k) => days.reduce((n, x) => n + (x[k] || 0), 0);
+    [["seg-answered", "Answered", sum(1)], ...DAY_PARTS.map(([k, cls, name]) => ["seg-day-" + cls, name, sum(k)])].forEach(([cls, name, n]) => {
       const li = h("li", "");
       li.append(h("i", cls), h("span", "", name + " "), h("b", "", fmtInt(n)));
       legend.append(li);
@@ -265,7 +284,8 @@
     const c = d.cards, t = d.totals;
     tiles.append(
       tile("Cards learned", fmtInt(c.learned), (c.total ? pct(c.learned, c.total) + "% of " + fmtInt(c.total) : "") +
-        (d.last7.learned ? " · +" + fmtInt(d.last7.learned) + " this week" : "")),
+        (d.last7.learned ? " · +" + fmtInt(d.last7.learned) + " this week" : "") +
+        (c.review ? " · " + fmtInt(c.review) + " to review" : "")),
       tile("Day streak", d.streak.current + (d.streak.current === 1 ? " day" : " days"), "Longest: " + d.streak.longest),
       tile("Days practised", d.last30.days + " of 30", "in the last 30 days"),
       tile("Time studied", fmtTime(t.seconds), fmtTime(d.last7.seconds) + " this week"),

@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.24
+
+- **Needs review.** Cards you'd learned and then missed are now counted separately from cards you're still learning. The Stats cards bar has a **Needs review** part (in a colour picked for each theme), and the Cards learned tile shows how many are waiting for review. From now on the add-on records whether each card has ever been learned; for older answers it's worked out where the history proves it.
+- **Two-week chart:** each day's bar now shows how many cards were **newly learned**, **reviewed** (learned again after being forgotten) and **forgotten**, in each theme's own colours. Newly learned now counts first-time learning only.
+- **Card picker:**
+  - **Add review** adds the cards that need review. **Add trouble** has been removed.
+  - The switch now chooses between continuing **after the last card** (furthest down the deck) and **after the last selected** card. It keeps a colour in both positions and no longer moves when its label changes.
+  - A **star button** on each row stars or unstars the card without ticking it.
+  - **Undo** (or **Z**) takes back the last change to your selection.
+
 ## v1.23
 
 - **Card picker: Random.** A small **Random** box next to the "Add after last card" switch makes Add 5, 10 and 20 pick unticked cards from anywhere in the deck (only from search matches, if you've searched). The **Add cards** button at the end of a round picks at random too.
