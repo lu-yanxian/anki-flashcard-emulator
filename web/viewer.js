@@ -74,7 +74,8 @@
   (function deckTitle() {
     const parts = String(DATA.deckName).split("::");
     const leaf = parts.pop();
-    els.deck.replaceChildren();
+    const name = $("qzDeckName");
+    name.replaceChildren();
     if (parts.length) {
       const parent = document.createElement("span");
       parent.className = "qz-deck-parent";
@@ -82,10 +83,22 @@
       const sep = document.createElement("span");
       sep.className = "qz-deck-sep";
       sep.textContent = "\u203a";
-      els.deck.append(parent, sep);
+      name.append(parent, sep);
     }
-    els.deck.append(leaf);
-    els.deck.title = parts.concat(leaf).join(" \u203a ");
+    const leafEl = document.createElement("span");
+    leafEl.className = "qz-deck-leaf";
+    leafEl.textContent = leaf;
+    name.append(leafEl);
+    els.deck.title = parts.concat(leaf).join(" \u203a ") + "\nSwitch deck (D)";
+    if (parts.length) {
+      const fit = () => {
+        name.classList.remove("compact");
+        if (leafEl.scrollWidth > leafEl.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1) name.classList.add("compact");
+      };
+      fit();
+      window.addEventListener("resize", fit);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    }
   })();
   document.title = DATA.deckName;
 
@@ -1339,7 +1352,10 @@
     if (e.key !== "Escape") return;
     e.stopImmediatePropagation();
     e.preventDefault();
-    if (clockOpen()) {
+    if (deckMenuOpen()) {
+      openDeckMenu(false);
+      els.deck.focus();
+    } else if (clockOpen()) {
       openClock(false);
       ck.btn.focus();
     } else if (optionsOpen()) {
@@ -1377,6 +1393,7 @@
       if (k === "t") { e.preventDefault(); cycleTheme(); return; }
       if (k === "p") { e.preventDefault(); openStats(); return; }
       if (k === "k") { e.preventDefault(); openClock(!clockOpen()); return; }
+      if (k === "d") { e.preventDefault(); openDeckMenu(!deckMenuOpen()); return; }
     }
     if (m !== "flashcards") return; // Match tiles are buttons: Tab moves, Space/Enter picks
     if (e.ctrlKey) {
@@ -1843,7 +1860,17 @@
     resumeOpen = false;
     els.root.classList.remove("resuming");
     els.resume.hidden = true;
+    // Stats asked for from Anki's menu while the resume question was up
+    if (statsPending) { statsPending = false; setTimeout(openStats, 0); }
   }
+
+  // Anki's Flashcard Emulator menu → Stats, for a window that's already open
+  // or one opened just for it (DATA.openStats).
+  let statsPending = false;
+  window.qzOpenStats = function () {
+    if (resumeOpen) statsPending = true;
+    else openStats();
+  };
 
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
@@ -2645,7 +2672,125 @@
     const m = Number(settings.clock_minutes) || 25;
     clock.timer.len = clock.timer.left = Math.max(1, Math.min(600, m)) * 60000;
   }
+  // carried over from the deck this window showed before (switchDeck)
+  if (DATA.clock && DATA.clock.timer && DATA.clock.watch) {
+    const c = DATA.clock, t = clock.timer, w = clock.watch;
+    t.len = Number(c.timer.len) || t.len;
+    t.left = Math.max(0, Number(c.timer.left) || 0);
+    t.done = !!c.timer.done;
+    if (c.timer.running && t.left > 0) { t.endAt = Date.now() + t.left; t.running = true; }
+    w.acc = Math.max(0, Number(c.watch.acc) || 0);
+    if (c.watch.running) { w.startAt = Date.now(); w.running = true; }
+  }
   paintClock();
+
+
+  // ---------------------------------------------------------------- deck switcher
+  // The deck name in the top bar opens a list of decks; picking one saves
+  // this deck's place and loads the other in the same window.
+
+  const dk = { menu: $("qzDeckMenu"), find: $("qzDeckFind"), list: $("qzDeckList"), items: [], active: -1, busy: false };
+  const DECKS = Array.isArray(DATA.decks) ? DATA.decks : [];
+  function deckMenuOpen() { return !dk.menu.hidden; }
+  function setDeckActive(i) {
+    if (dk.active >= 0 && dk.items[dk.active]) dk.items[dk.active].el.classList.remove("active");
+    dk.active = dk.items.length ? Math.max(0, Math.min(dk.items.length - 1, i)) : -1;
+    const it = dk.items[dk.active];
+    if (it) {
+      it.el.classList.add("active");
+      it.el.scrollIntoView({ block: "nearest" });
+    }
+  }
+  function renderDeckList() {
+    const q = foldText(dk.find.value.trim());
+    dk.list.replaceChildren();
+    dk.items = [];
+    dk.active = -1;
+    let current = 0;
+    DECKS.forEach((name) => {
+      if (q && !foldText(name).includes(q)) return;
+      const parts = name.split("::");
+      const leaf = parts.pop();
+      const li = document.createElement("li");
+      li.className = "qz-deckmenu-item";
+      li.setAttribute("role", "option");
+      if (q && parts.length) { // a flat list of matches: show where each one lives
+        const p = document.createElement("span");
+        p.className = "qz-deckmenu-path";
+        p.textContent = parts.join(" \u203a ") + " \u203a ";
+        li.append(p);
+      } else {
+        li.style.setProperty("--depth", parts.length);
+      }
+      li.append(leaf);
+      if (name === DATA.deckName) {
+        li.classList.add("current");
+        li.setAttribute("aria-selected", "true");
+        current = dk.items.length;
+      }
+      const idx = dk.items.length;
+      li.addEventListener("click", () => chooseDeck(name));
+      li.addEventListener("mousemove", () => { if (dk.active !== idx) setDeckActive(idx); });
+      dk.items.push({ name, el: li });
+      dk.list.append(li);
+    });
+    if (!dk.items.length) {
+      const li = document.createElement("li");
+      li.className = "qz-deckmenu-empty";
+      li.textContent = DECKS.length ? "No decks match" : "No other decks";
+      dk.list.append(li);
+    }
+    setDeckActive(q ? 0 : current);
+  }
+  function openDeckMenu(open) {
+    if (open && dk.busy) return;
+    dk.menu.hidden = !open;
+    els.deck.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      openClock(false);
+      dk.find.value = "";
+      renderDeckList();
+      replay(dk.menu);
+      dk.find.focus();
+    }
+  }
+  function clockSnapshot() {
+    const t = clock.timer, w = clock.watch, held = clock.held; // held: paused for the card picker
+    return {
+      timer: { len: t.len, left: timerLeft(), done: t.done, running: held ? held.timer : t.running },
+      watch: { acc: watchTotal(), running: held ? held.watch : w.running },
+    };
+  }
+  function chooseDeck(name) {
+    openDeckMenu(false);
+    if (name === DATA.deckName || dk.busy) return;
+    dk.busy = true;
+    els.deck.classList.add("busy");
+    flushTime();
+    saveSession();
+    send("switchdeck:" + JSON.stringify({ deck: name, clock: clockSnapshot() }));
+  }
+  window.qzSwitchFailed = function (msg) {
+    dk.busy = false;
+    els.deck.classList.remove("busy");
+    toast(msg, 4000);
+  };
+
+  els.deck.addEventListener("click", () => openDeckMenu(!deckMenuOpen()));
+  dk.find.addEventListener("input", renderDeckList);
+  dk.find.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // typing here mustn't reach the study shortcuts
+    if (e.key === "ArrowDown") { e.preventDefault(); setDeckActive(dk.active + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setDeckActive(dk.active - 1); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      const it = dk.items[dk.active];
+      if (it) chooseDeck(it.name);
+    }
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (deckMenuOpen() && !e.target.closest(".qz-deck-wrap")) openDeckMenu(false);
+  });
 
   buildThemePicker();
   applyTheme(settings.theme || "classic");
@@ -2654,4 +2799,5 @@
   const saved = validSession(DATA.session);
   if (saved) showResume(saved);
   else startNormally();
+  if (DATA.openStats) window.qzOpenStats();
 })();

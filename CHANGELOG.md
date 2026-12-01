@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.27
+
+- **Switch decks without leaving.** Click the deck name in the top-left corner (or press **D**) to pick another deck from a list of all your decks, with a search box. Your place in the current deck is saved, and the new deck opens in the same window with your theme, mode and any running timer or stopwatch carried over.
+- **Flashcard Emulator menu** in Anki's menu bar, just before Help, with **Flashcard Emulator…** and **Stats** (opens Stats straight away, in the open study window or for the deck you studied last). The Tools menu item is still there too.
+- When the full deck path doesn't fit in the top bar, it shows just the deck's own name.
+
 ## v1.26
 
 - **Flashcard Emulator…** goes back to the bottom of the Tools menu. Installed from AnkiWeb, the add-on was loading earlier than before and its menu item ended up in the middle.

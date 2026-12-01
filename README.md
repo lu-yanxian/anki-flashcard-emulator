@@ -25,9 +25,13 @@ Add 5, 10 and 20 pick up after the furthest card you've chosen, so it's easy to 
 
 ![The card picker in Pittsburgh with the falling leaves on](docs/picker-pittsburgh.png)
 
+## Switching decks
+
+Click the deck name in the top-left corner, or press **D**, to switch to another deck without closing the window. Your decks are listed as a tree, with a search box at the top. Your place in the current deck is saved, and the new deck opens with your theme, mode and timer as they were. Any extra search from the setup window is left behind, so the new deck shows all its cards.
+
 ## Statistics
 
-Press **P** or click **Stats** to see how you're doing, for the deck you're studying or across all your decks:
+Press **P**, click **Stats**, or choose *Flashcard Emulator → Stats* in Anki's menu bar to see how you're doing, for the deck you're studying or across all your decks:
 
 - **Cards learned** in the deck, and how many need review (learned, then missed), are still being learned or haven't been studied yet. A card counts as learned once you get it right twice in a row.
 - **Day streak** and how many of the last 30 days you practised.
@@ -87,7 +91,7 @@ Each city theme has an optional background animation, off until you switch it on
 
 **From the source:** copy this folder into Anki's add-ons folder (*Tools → Add-ons → View Files*) as `quizlet_emulator`, then restart Anki. Keeping that folder name means updates replace the add-on in place and keep your saved data.
 
-Then open it from **Tools → Flashcard Emulator…**, or from the gear menu next to any deck.
+Then open it from the **Flashcard Emulator** menu in Anki's menu bar, from **Tools → Flashcard Emulator…**, or from the gear menu next to any deck.
 
 Works with Anki 23.10 and newer.
 
@@ -110,6 +114,7 @@ Works with Anki 23.10 and newer.
 | T | Next theme |
 | P | Stats |
 | K | Timer and stopwatch |
+| D | Switch deck |
 
 ## Your data
 

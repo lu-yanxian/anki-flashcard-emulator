@@ -129,6 +129,93 @@ html.night-mode body { background: #11141f; }
 .qz-deck-parent { color: var(--muted); font-weight: 500; }
 .qz-deck-sep { color: var(--muted); opacity: 0.6; margin: 0 0.35em; font-weight: 400; }
 
+/* deck switcher: the deck name opens a list of decks */
+.qz-deck-wrap { position: relative; min-width: 0; justify-self: start; max-width: 100%; }
+.qz-deck { overflow: visible; }
+.qz-deck-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: -5px 0 -5px -8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.qz-deck-btn:hover, .qz-deck-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.qz-deck-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qz-deck-btn.busy { opacity: 0.55; cursor: progress; }
+/* when the full path doesn't fit, only the deck's own name shows (viewer.js) */
+.qz-deck-name { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.qz-deck-name > span { flex: none; }
+.qz-deck-name .qz-deck-leaf { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.qz-deck-name.compact .qz-deck-parent, .qz-deck-name.compact .qz-deck-sep { display: none; }
+.qz-deck-chev {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+}
+.qz-deck-btn[aria-expanded="true"] .qz-deck-chev { transform: rotate(180deg); }
+.qz-deckmenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -8px;
+  z-index: 11;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  max-height: min(420px, 70vh);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius-ctl) + 6px);
+  box-shadow: var(--shadow);
+  font-family: var(--ui-font, inherit);
+}
+.qz-deckmenu[hidden] { display: none; }
+.qz-deckmenu-find {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ctl);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.qz-deckmenu-find:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.qz-deckmenu-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.qz-deckmenu-item {
+  padding: 7px 10px 7px calc(10px + var(--depth, 0) * 16px);
+  border-radius: calc(var(--radius-ctl) - 2px);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.qz-deckmenu-item.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.qz-deckmenu-item.current { color: var(--accent); font-weight: 650; }
+.qz-deckmenu-item.current::after { content: " \2713"; }
+.qz-deckmenu-path { color: var(--muted); font-weight: 400; }
+.qz-deckmenu-empty { padding: 10px; color: var(--muted); font-size: 14px; }
+
 .qz-counter {
   font-size: 15px;
   font-weight: 600;

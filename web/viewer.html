@@ -1,7 +1,13 @@
 <div id="qz" class="qz">
   <div class="qz-atmos" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="qz-top">
-    <h1 class="qz-deck" id="qzDeck"></h1>
+    <div class="qz-deck-wrap">
+      <h1 class="qz-deck"><button type="button" class="qz-deck-btn" id="qzDeck" aria-haspopup="dialog" aria-expanded="false" aria-controls="qzDeckMenu"><span class="qz-deck-name" id="qzDeckName"></span><svg class="qz-deck-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button></h1>
+      <div class="qz-deckmenu" id="qzDeckMenu" hidden role="dialog" aria-label="Switch deck">
+        <input type="search" class="qz-deckmenu-find" id="qzDeckFind" placeholder="Find a deck" autocomplete="off" spellcheck="false" aria-label="Find a deck">
+        <ul class="qz-deckmenu-list" id="qzDeckList" role="listbox" aria-label="Decks"></ul>
+      </div>
+    </div>
     <div class="qz-modes" role="tablist" aria-label="Study mode">
       <button role="tab" id="qzModeCards" data-mode="flashcards" aria-selected="true" title="Flashcards (F)">Flashcards</button>
       <button role="tab" id="qzModeLearn" data-mode="learn" aria-selected="false" title="Learn (L)">Learn</button>

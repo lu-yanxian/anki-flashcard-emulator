@@ -498,34 +498,26 @@ def _json_for_script(data: Any) -> str:
 class FlashcardViewer(QDialog):
     GEOM_KEY = "quizlet_emulator_viewer"
 
-    def __init__(self, deck_name: str, payload: dict, conf: dict[str, Any]) -> None:
+    def __init__(
+        self, deck_name: str, payload: dict, conf: dict[str, Any], open_stats: bool = False
+    ) -> None:
         super().__init__(None, Qt.WindowType.Window)
         self.silentlyClose = True  # let Anki close it when the profile unloads
-        self.setWindowTitle(f"Flashcard Emulator: {deck_name}")
         self.conf = conf
-        self.deck_name = deck_name
-        self.deck_id = int(mw.col.decks.id_for_name(deck_name) or 0)
-        self.audio: dict[int, dict[str, list]] = payload.pop("audio")
-        self.loaded_ids = {c["id"] for c in payload["cards"]}
-        self.cards_by_id = {c["id"]: c for c in payload["cards"]}
-        self.edited: set[int] = set()  # cards opened in Browse from here
         self._closed = False
+        self._switching = False
 
         # results history, saved in the background
         self.history = load_history()
-        self._hist_undo: dict[int, Any] = {}
         self._hist_timer = QTimer(self)
         self._hist_timer.setSingleShot(True)
         qconnect(self._hist_timer.timeout, self._save_history)
 
         # daily statistics, added up here and written with the history
         self._stat_delta: dict[str, dict[str, dict]] = {}
-        self._stat_undo: dict[int, tuple] = {}
-        self._session_days: set[str] = set()
 
         # optional "still learning" tag: desired state per note, applied in batches
         self._tag_want: dict[int, bool] = {}
-        self._tag_undo: dict[int, Any] = {}
         self._tag_timer = QTimer(self)
         self._tag_timer.setSingleShot(True)
         qconnect(self._tag_timer.timeout, self._flush_tags)
@@ -539,8 +531,37 @@ class FlashcardViewer(QDialog):
         self.resize(1000, 760)
         restoreGeom(self, self.GEOM_KEY)
 
+        self._load(deck_name, payload, open_stats=open_stats)
+        _open_viewers.append(self)
+        self.show()
+        self.activateWindow()
+
+    def _load(
+        self, deck_name: str, payload: dict, open_stats: bool = False, clock: Any = None
+    ) -> None:
+        """Show a deck in this window: on opening, and again when switching decks."""
+        conf = self.conf
+        self.setWindowTitle(f"Flashcard Emulator: {deck_name}")
+        self.deck_name = deck_name
+        self.deck_id = int(mw.col.decks.id_for_name(deck_name) or 0)
+        self.audio: dict[int, dict[str, list]] = payload.pop("audio")
+        self.loaded_ids = {c["id"] for c in payload["cards"]}
+        self.cards_by_id = {c["id"]: c for c in payload["cards"]}
+        self.edited: set[int] = set()  # cards opened in Browse from here
+        # undo only reaches back within the deck on screen
+        self._hist_undo: dict[int, Any] = {}
+        self._stat_undo: dict[int, tuple] = {}
+        self._tag_undo: dict[int, Any] = {}
+        self._session_days: set[str] = set()  # a switched-to deck counts a session of its own
+
         data = {
             "deckName": deck_name,
+            "decks": [
+                d.name
+                for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=True)
+            ],
+            "openStats": open_stats,
+            "clock": clock,
             "cards": payload["cards"],
             "css": payload["css"],
             "night": False,  # set by the chosen theme (viewer.js applyTheme)
@@ -578,9 +599,56 @@ class FlashcardViewer(QDialog):
             )
         )
         self.web.stdHtml(body, css=[], js=[], head=head, context=self, default_css=False)
-        _open_viewers.append(self)
-        self.show()
-        self.activateWindow()
+
+    def _switch_deck(self, deck_name: str, clock: Any) -> None:
+        """Load another deck in this window. The extra search from the setup
+        window belonged to the old deck, so the new one shows all its cards."""
+
+        def failed(msg: str) -> None:
+            self._switching = False
+            if not self._closed:
+                self.web.eval(f"window.qzSwitchFailed && window.qzSwitchFailed({_json_for_script(msg)});")
+
+        if self._switching:
+            return
+        if not mw.col.decks.id_for_name(deck_name):
+            failed("That deck no longer exists.")
+            return
+        self._switching = True
+        # save everything from the deck being left, as closing the window would
+        if self._hist_timer.isActive() or self._stat_delta:
+            self._hist_timer.stop()
+            self._save_history()
+        if self._tag_timer.isActive():
+            self._tag_timer.stop()
+            self._flush_tags(now=True)
+        av_player.stop_and_clear_queue()
+
+        conf = copy.deepcopy(self.conf)
+        conf["search_filter"] = ""
+
+        def on_done(payload: dict) -> None:
+            if self._closed:
+                return
+            if not payload["cards"]:
+                failed(f"No cards in {deck_name.split('::')[-1]}.")
+                return
+            self._switching = False
+            self.conf["search_filter"] = ""
+            saved = get_config()
+            saved["last_deck"] = deck_name
+            saved["search_filter"] = ""
+            write_config(saved)
+            self._load(deck_name, payload, clock=clock)
+
+        def on_fail(err: Exception) -> None:
+            failed(f"Couldn't load that deck: {err}")
+
+        QueryOp(
+            parent=self,
+            op=lambda col: collect_cards(col, deck_name, conf),
+            success=on_done,
+        ).failure(on_fail).run_in_background()
 
     # Messages from the page: "qz:<action>:<args>"
     def on_bridge(self, cmd: str) -> Any:
@@ -633,6 +701,9 @@ class FlashcardViewer(QDialog):
             pairs, _, secs = arg.partition(":")
             add_match_history(self.deck_id, int(pairs), round(float(secs), 1))
             self._bump(g=1)
+        elif action == "switchdeck":
+            info = json.loads(arg)
+            self._switch_deck(str(info["deck"]), info.get("clock"))
         elif action == "studytime":
             self._bump(s=min(600.0, max(0.0, float(arg))))
         elif action == "stats":
@@ -870,7 +941,7 @@ class FlashcardViewer(QDialog):
 # ---------------------------------------------------------------------------
 
 
-def start_session(deck_name: str, conf: dict[str, Any]) -> None:
+def start_session(deck_name: str, conf: dict[str, Any], open_stats: bool = False) -> None:
     def on_done(payload: dict) -> None:
         if not payload["cards"]:
             tooltip("No cards matched that deck and search.", parent=mw)
@@ -882,7 +953,7 @@ def start_session(deck_name: str, conf: dict[str, Any]) -> None:
                 period=5000,
                 parent=mw,
             )
-        FlashcardViewer(deck_name, payload, conf)
+        FlashcardViewer(deck_name, payload, conf, open_stats)
 
     def on_fail(err: Exception) -> None:
         showWarning(f"Couldn't load the deck:\n{err}")
@@ -917,15 +988,52 @@ def on_profile_close() -> None:
         viewer.close()
 
 
-_tools_action = None
-
-
-def add_tools_action() -> None:
-    global _tools_action
-    if _tools_action is not None:
+def open_stats() -> None:
+    """Stats from Anki's menu bar: in the open study window if there is one,
+    otherwise in a new one for the deck studied last."""
+    if not mw.col:
         return
-    _tools_action = mw.form.menuTools.addAction("Flashcard Emulator…")
-    qconnect(_tools_action.triggered, lambda: open_setup())
+    if _open_viewers:
+        viewer = _open_viewers[-1]
+        if viewer.isMinimized():
+            viewer.showNormal()
+        viewer.show()
+        viewer.raise_()
+        viewer.activateWindow()
+        viewer.web.eval("window.qzOpenStats && window.qzOpenStats();")
+        return
+    conf = get_config()
+    deck_name = conf.get("last_deck") or ""
+    if deck_name and mw.col.decks.id_for_name(deck_name):
+        start_session(deck_name, conf, open_stats=True)
+    else:
+        open_setup()  # nothing studied yet: pick a deck first
+
+
+_menus_added = False
+
+
+def add_menus() -> None:
+    # Called once every add-on has loaded, so the Tools item lands at the
+    # bottom of that menu whatever this add-on's folder is called.
+    global _menus_added
+    if _menus_added:
+        return
+    _menus_added = True
+    tools = mw.form.menuTools.addAction("Flashcard Emulator…")
+    qconnect(tools.triggered, lambda: open_setup())
+
+    # a menu of its own in the menu bar, just before Help
+    menu = QMenu("Flashcard Emulator", mw)
+    start = menu.addAction("Flashcard Emulator…")
+    qconnect(start.triggered, lambda: open_setup())
+    stats = menu.addAction("Stats")
+    qconnect(stats.triggered, open_stats)
+    help_menu = getattr(mw.form, "menuHelp", None)
+    if help_menu is not None:
+        mw.form.menubar.insertMenu(help_menu.menuAction(), menu)
+    else:
+        mw.form.menubar.addMenu(menu)
 
 
 def setup() -> None:
@@ -935,7 +1043,7 @@ def setup() -> None:
     # number, so adding the menu item now would put it in the middle of the
     # Tools menu. Waiting until the main window is ready (after every add-on
     # has loaded) keeps it at the bottom.
-    gui_hooks.main_window_did_init.append(add_tools_action)
+    gui_hooks.main_window_did_init.append(add_menus)
     gui_hooks.deck_browser_will_show_options_menu.append(on_deck_options_menu)
     gui_hooks.operation_did_execute.append(on_operation)
     gui_hooks.profile_will_close.append(on_profile_close)
