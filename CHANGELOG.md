@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.25
+
+- **Stats:**
+  - A card now counts as either **forgotten** or **reviewed**, never both: once you learn a forgotten card again it moves from Forgotten to Reviewed. Counts from v1.24 that were double-counted are repaired automatically the first time Stats loads.
+  - The two-week chart now stacks **Newly learned**, **Forgotten**, then **Reviewed**, and the Tokyo theme uses red for newly learned, deep red for reviewed and lavender for forgotten.
+  - The activity calendar's hover text is shorter ("3 reviewed", "2 forgotten").
+- **Choose cards** link at the end of every round, under the other buttons.
+- The card picker's **Cancel** button is now **Back**, since it takes you back to the round you were in without restarting it.
+- The Undo arrow on the flashcard screen now lines up with its text.
+
 ## v1.24
 
 - **Needs review.** Cards you'd learned and then missed are now counted separately from cards you're still learning. The Stats cards bar has a **Needs review** part (in a colour picked for each theme), and the Cards learned tile shows how many are waiting for review. From now on the add-on records whether each card has ever been learned; for older answers it's worked out where the history proves it.

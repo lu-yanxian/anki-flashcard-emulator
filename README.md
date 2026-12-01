@@ -8,7 +8,7 @@ Studying here never changes Anki's scheduling. Reviews, due dates and stats stay
 
 ## Modes
 
-- **Flashcards.** Flip with a click, Space, or ↑ / ↓ (the arrow sets which way the card turns). Sort each card into *Know* or *Still learning* with ← / →, or drag it sideways. At the end of a round, review the ones you missed, or add the next 10 cards to the set you're learning.
+- **Flashcards.** Flip with a click, Space, or ↑ / ↓ (the arrow sets which way the card turns). Sort each card into *Know* or *Still learning* with ← / →, or drag it sideways. At the end of a round, review the ones you missed, add the next 10 cards to the set you're learning, or go back to choose cards.
 - **Learn.** Multiple choice first, then typed answers, in small rounds. A card counts as learned after two right answers in a row, and missed cards come back a little later.
 - **Write.** Type every answer, then retry the ones you missed.
 - **Match.** Pair up terms against the clock (4, 6 or 8 pairs), with a wrong pick adding a one-second penalty. Your best time and recent games are kept per deck.
@@ -30,7 +30,7 @@ Press **P** or click **Stats** to see how you're doing, for the deck you're stud
 - **Cards learned** in the deck, and how many need review (learned, then missed), are still being learned or haven't been studied yet. A card counts as learned once you get it right twice in a row.
 - **Day streak** and how many of the last 30 days you practised.
 - **Time studied**, counted only while you're actively answering.
-- **Accuracy**, an **activity calendar** of the last 26 weeks, cards answered each day for the last two weeks (with how many were newly learned, reviewed and forgotten), and a breakdown by mode with your best Match times.
+- **Accuracy**, an **activity calendar** of the last 26 weeks, cards answered each day for the last two weeks (with how many were newly learned, forgotten, and reviewed after being forgotten), and a breakdown by mode with your best Match times.
 - With **All decks**, a table of every deck you've studied: cards learned, answers, time and when you last studied it.
 
 Learn every card in a deck and the Stats screen celebrates with a little confetti. Statistics are kept only on your computer, and you can turn them off in **Options**.

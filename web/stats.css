@@ -138,7 +138,7 @@
 /* the two-week chart's parts, from each theme's own colours, kept clear of
    the bar colour (the theme accent) */
 .qz { --day-learned: var(--know); --day-reviewed: color-mix(in srgb, var(--know) 55%, var(--surface)); --day-forgot: var(--muted); }
-.qz[data-theme="tokyo"] { --day-learned: var(--star); --day-reviewed: color-mix(in srgb, var(--star) 55%, var(--surface)); }
+.qz[data-theme="tokyo"] { --day-learned: var(--red); --day-reviewed: color-mix(in srgb, var(--red) 55%, var(--surface)); }
 .qz[data-theme="pittsburgh"] { --day-learned: var(--gold); --day-reviewed: color-mix(in srgb, var(--gold) 50%, var(--surface)); }
 .qz[data-theme="sapporo"] { --day-learned: var(--cobalt); --day-reviewed: var(--steel); }
 .qz-bars-legend { margin-top: 6px; font-size: 12.5px; }

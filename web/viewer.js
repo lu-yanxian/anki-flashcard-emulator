@@ -781,7 +781,7 @@
     }
     updateChrome();
     replay(els.end);
-    const first = els.endActions.querySelector("button");
+    const first = els.endActions.querySelector(".qz-btn-primary") || els.endActions.querySelector("button");
     if (first) first.focus();
   }
 
@@ -976,9 +976,16 @@
     setMode(settings.mode);
   }
 
+  // "Add cards" (when there are more to add), with "Choose cards" under it
   function batchButton(cls) {
     const b = nextBatch();
-    return b ? button(b.label, cls, () => continueBatch(b)) : null;
+    const frag = document.createDocumentFragment();
+    if (b) frag.append(button(b.label, cls, () => continueBatch(b)));
+    const choose = button("Choose cards", "qz-btn-quiet qz-end-choose", () => openPicker(false));
+    choose.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="13" height="15" rx="2"/><path d="M7.5 5V4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 20.5 4v13a1.5 1.5 0 0 1-1.5 1.5h-2.5"/><path d="M7 12.5l2 2 4-4"/></svg>');
+    choose.style.order = "99"; // always the last option
+    frag.append(choose);
+    return frag;
   }
 
   // Restart every mode on the current selection.

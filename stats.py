@@ -14,7 +14,8 @@ Counters for one deck on one day:
   a  cards answered        c  answered right       s  seconds studied
   n  study sessions        l  cards newly learned  g  Match games played
   r  cards learned again after being forgotten (reviewed)
-  f  learned cards missed (forgotten: they now need review)
+  f  learned cards missed (forgotten) and not reviewed since: when a card is
+     reviewed it comes off the forgotten count of the day it was forgotten
   m  answers per mode: {"flashcards": n, "learn": n, "write": n}
 
 This module only depends on `anki`, not `aqt`.

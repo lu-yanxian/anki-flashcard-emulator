@@ -261,7 +261,8 @@ def save_session(did: int, session: dict | None) -> None:
     _write_json("sessions.json", data)
 
 
-# Per-card results across sessions: {cid: [misses, times seen, correct streak, ever learned]}
+# Per-card results across sessions: {cid: [misses, times seen, correct streak, ever learned,
+# day forgotten (only while it needs review)]}
 def load_history() -> dict[str, list]:
     data = _read_json("history.json").get("cards", {})
     return data if isinstance(data, dict) else {}
@@ -272,17 +273,35 @@ def save_history(cards: dict[str, list]) -> None:
 
 
 # Daily statistics: {"days": {date: {deck id: counters}}} (see stats.py)
+STATS_VERSION = 2
+
+
+def _stats_days() -> dict:
+    """The stored daily statistics, brought up to date. Version 1 (v1.24)
+    counted a card forgotten and then reviewed under both Forgotten and
+    Reviewed; from version 2 a reviewed card comes off the Forgotten count.
+    Forgotten was only recorded from v1.24, so on any day with both, the
+    reviews are taken off the forgotten count once."""
+    data = _read_json("stats.json")
+    days = data.get("days") if isinstance(data.get("days"), dict) else {}
+    if data.get("v", 1) < STATS_VERSION:
+        for decks in days.values():
+            for rec in decks.values():
+                if isinstance(rec, dict) and rec.get("f") and rec.get("r"):
+                    rec["f"] = max(0, rec["f"] - rec["r"])
+        _write_json("stats.json", {"v": STATS_VERSION, "days": days})
+    return days
+
+
 def load_stats() -> dict:
-    days = _read_json("stats.json").get("days", {})
-    return days if isinstance(days, dict) else {}
+    return _stats_days()
 
 
 def add_stats(delta: dict) -> None:
     if not delta:
         return
-    data = _read_json("stats.json")
-    days = data.get("days") if isinstance(data.get("days"), dict) else {}
-    _write_json("stats.json", {"days": qstats.merge_delta(days, delta)})
+    days = _stats_days()
+    _write_json("stats.json", {"v": STATS_VERSION, "days": qstats.merge_delta(days, delta)})
 
 
 def load_celebrated(did: int) -> int:
@@ -670,7 +689,10 @@ class FlashcardViewer(QDialog):
             miss += 1
             streak = 0
         ever = ever or streak >= qstats.LEARNED_STREAK
-        self.history[key] = [miss, seen, streak, int(ever)]
+        # 5th item: the day this card was forgotten, while it still needs review
+        forgot_on = prev[4] if prev and len(prev) > 4 else None
+        entry = [miss, seen, streak, int(ever)]
+        self.history[key] = entry
         self._hist_undo[cid] = prev
         self._hist_timer.start(1500)
 
@@ -681,10 +703,23 @@ class FlashcardViewer(QDialog):
             learned = int(became and not qstats.was_learned(prev))
             relearned = int(became and qstats.was_learned(prev))
             forgot = int(was_learned and not ok)
+            # A card is forgotten or reviewed, not both: reviewing it takes it
+            # off the forgotten count of the day it was forgotten.
+            unforget = forgot_on if relearned and forgot_on else None
+            if relearned and not forgot_on:
+                # forgotten before the day was recorded (v1.24): take it off
+                # the latest day that still has a forgotten card for this deck
+                unforget = self._latest_forgot_day()
+            if forgot:
+                entry.append(day)
+            elif not relearned and forgot_on:
+                entry.append(forgot_on)
             new_session = day not in self._session_days
             self._session_days.add(day)
             self._bump(mode=mode, a=1, c=int(ok), l=learned, r=relearned, f=forgot, n=int(new_session))
-            self._stat_undo[cid] = (day, int(ok), learned, relearned, forgot, mode)
+            if unforget:
+                self._bump(f=-1, date=unforget)
+            self._stat_undo[cid] = (day, int(ok), learned, relearned, forgot, mode, unforget)
 
         if self.conf["study"].get("tag_still_learning") and cid in self.cards_by_id:
             nid = self.cards_by_id[cid]["nid"]
@@ -695,11 +730,23 @@ class FlashcardViewer(QDialog):
                 self._tag_want[nid] = False
             self._tag_timer.start(1200)
 
+    def _latest_forgot_day(self) -> str | None:
+        did = str(self.deck_id)
+        totals: dict[str, float] = {}
+        for date, decks in load_stats().items():
+            totals[date] = (decks.get(did) or {}).get("f", 0)
+        for date, decks in self._stat_delta.items():
+            totals[date] = totals.get(date, 0) + (decks.get(did) or {}).get("f", 0)
+        days = [d for d, n in totals.items() if n > 0]
+        return max(days) if days else None
+
     def _unrecord(self, cid: int) -> None:
         key = str(cid)
         if cid in self._stat_undo:
-            day, ok, learned, relearned, forgot, mode = self._stat_undo.pop(cid)
+            day, ok, learned, relearned, forgot, mode, unforget = self._stat_undo.pop(cid)
             self._bump(mode=mode, sign=-1, date=day, a=1, c=ok, l=learned, r=relearned, f=forgot)
+            if unforget:
+                self._bump(f=1, date=unforget)
         if cid in self._hist_undo:
             prev = self._hist_undo.pop(cid)
             if prev is None:

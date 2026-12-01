@@ -139,8 +139,8 @@
       if (a || sec || g) {
         if (a) lines.push(fmtInt(a) + " card" + (a === 1 ? "" : "s") + " answered, " + pct(c, a) + "% right");
         if (l) lines.push(fmtInt(l) + " newly learned");
-        if (r) lines.push(fmtInt(r) + " reviewed (learned again)");
-        if (f) lines.push(fmtInt(f) + " forgotten (now need review)");
+        if (r) lines.push(fmtInt(r) + " reviewed");
+        if (f) lines.push(fmtInt(f) + " forgotten");
         if (sec) lines.push(fmtTime(sec) + " studied");
         if (g) lines.push(g + " Match game" + (g === 1 ? "" : "s"));
       } else lines.push("No study");
@@ -162,11 +162,11 @@
   }
 
   // inside each day's bar, from the bottom: cards newly learned, cards
-  // reviewed (learned again after being forgotten) and cards forgotten
+  // forgotten and cards reviewed (learned again after being forgotten)
   const DAY_PARTS = [
     [5, "learned", "Newly learned", "newly learned"],
-    [6, "reviewed", "Reviewed", "reviewed (learned again)"],
-    [7, "forgot", "Forgotten", "forgotten (now need review)"],
+    [7, "forgot", "Forgotten", "forgotten"],
+    [6, "reviewed", "Reviewed", "reviewed"],
   ];
   function recentBars(d) {
     const days = d.series.slice(-14);
