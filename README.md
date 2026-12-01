@@ -87,7 +87,7 @@ Each city theme has an optional background animation, off until you switch it on
 
 Then open it from **Tools → Flashcard Emulator…**, or from the gear menu next to any deck.
 
-Tested with Anki 26.09.
+Works with Anki 23.10 and newer.
 
 ## Keys
 
