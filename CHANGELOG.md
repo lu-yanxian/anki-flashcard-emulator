@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.26
+
+- **Flashcard Emulator…** goes back to the bottom of the Tools menu. Installed from AnkiWeb, the add-on was loading earlier than before and its menu item ended up in the middle.
+
 ## v1.25
 
 - **Stats:**

@@ -917,11 +917,25 @@ def on_profile_close() -> None:
         viewer.close()
 
 
+_tools_action = None
+
+
+def add_tools_action() -> None:
+    global _tools_action
+    if _tools_action is not None:
+        return
+    _tools_action = mw.form.menuTools.addAction("Flashcard Emulator…")
+    qconnect(_tools_action.triggered, lambda: open_setup())
+
+
 def setup() -> None:
     # lets the study window load the bundled theme fonts from Anki's web server
     mw.addonManager.setWebExports(MODULE, r"web/fonts/.*\.woff2")
-    action = mw.form.menuTools.addAction("Flashcard Emulator…")
-    qconnect(action.triggered, lambda: open_setup())
+    # Add-ons load in folder-name order, and an AnkiWeb install's folder is a
+    # number, so adding the menu item now would put it in the middle of the
+    # Tools menu. Waiting until the main window is ready (after every add-on
+    # has loaded) keeps it at the bottom.
+    gui_hooks.main_window_did_init.append(add_tools_action)
     gui_hooks.deck_browser_will_show_options_menu.append(on_deck_options_menu)
     gui_hooks.operation_did_execute.append(on_operation)
     gui_hooks.profile_will_close.append(on_profile_close)
