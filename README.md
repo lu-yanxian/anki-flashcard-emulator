@@ -21,7 +21,7 @@ The card picker lets you tick individual cards, search them (on both sides, one 
 
 Add 5, 10 and 20 pick up after the furthest card you've chosen, so it's easy to work through a section in the middle of a deck; flip the switch next to the buttons and they continue after the card you selected last instead. **Undo** (or **Z**) takes back the last change to your selection. Each row has a star button to star or unstar the card, and a pencil button that opens it in Anki's Browse window.
 
-![The card picker in the Edinburgh theme](docs/picker-edinburgh.png)
+![The card picker in Pittsburgh with the falling leaves on](docs/picker-pittsburgh.png)
 
 ## Statistics
 
@@ -35,7 +35,7 @@ Press **P** or click **Stats** to see how you're doing, for the deck you're stud
 
 Learn every card in a deck and the Stats screen celebrates with a little confetti. Statistics are kept only on your computer, and you can turn them off in **Options**.
 
-![The Stats screen](docs/stats-classic.png)
+![The Stats screen in Sapporo with the snow on](docs/stats-sapporo.png)
 
 ## Timer and stopwatch
 
@@ -66,7 +66,7 @@ Each city theme has an optional background animation, off until you switch it on
 
 ![Tokyo with the night trains on](docs/flashcards-tokyo.png)
 
-![Match in Sapporo](docs/match-sapporo.png)
+![Match in Edinburgh](docs/match-edinburgh.png)
 
 ## Other features
 
