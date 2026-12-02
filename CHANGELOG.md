@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.32
+
+- **Cards follow Anki's order.** Cards are listed in Anki's new-card order, so using **Reposition** in Browse changes their order here too (in the card picker, Add 5/10/20, and unshuffled study). Cards you've already studied keep the position they had when they were new.
+
 ## v1.31
 
 - **Card content in Options.** Show cards with their templates or with chosen fields, and pick several fields for each side from a dropdown. Cards update straight away, and the choice is remembered for each deck. The setup window lets you tick several fields per side too.

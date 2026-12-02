@@ -19,7 +19,7 @@ Studying here never changes Anki's scheduling. Reviews, due dates and stats stay
 
 ## Choosing cards
 
-The card picker lets you tick individual cards, search them (on both sides, one side, a single note field such as Pinyin, or tags; accents and capitals don't matter), or use **Add 5**, **Add 10**, **Add 20**, **Add starred**, **Add review** (cards you'd learned and have since forgotten) and **Add all** (every card shown, so with a search it adds just the matches). Turn on **Random** to make Add 5, 10 and 20 pick cards from anywhere in the deck. Shift-click selects a range. The selection is remembered per deck.
+The card picker lets you tick individual cards, search them (on both sides, one side, a single note field such as Pinyin, or tags; accents and capitals don't matter), or use **Add 5**, **Add 10**, **Add 20**, **Add starred**, **Add review** (cards you'd learned and have since forgotten) and **Add all** (every card shown, so with a search it adds just the matches). Turn on **Random** to make Add 5, 10 and 20 pick cards from anywhere in the deck. Shift-click selects a range. The selection is remembered per deck. Cards are listed in Anki's new-card order, so you can rearrange them with **Reposition** in Anki's Browse window.
 
 Add 5, 10 and 20 pick up after the furthest card you've chosen, so it's easy to work through a section in the middle of a deck; flip the switch next to the buttons and they continue after the card you selected last instead. **Undo** (or **Z**) takes back the last change to your selection. Each row has a star button to star or unstar the card, and a pencil button that opens it in Anki's Browse window.
 

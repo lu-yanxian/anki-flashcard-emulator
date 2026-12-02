@@ -188,11 +188,37 @@ def card_payload(
     return data, {"q": q_audio, "a": a_audio}, used_fields
 
 
+def _new_position(card: Card) -> int | None:
+    """Anki's new-card position: what Browse → Reposition sets. A card still
+    new has it as its due number; a studied card remembers the position it
+    had (Anki 2.1.50 and later), older studied cards don't know it."""
+    if card.type == 0:  # new
+        return card.odue if card.odid else card.due
+    return getattr(card, "original_position", None)
+
+
+def order_cards(cards: list[Card]) -> list[Card]:
+    """Cards in Anki's new-card order, so repositioning in Browse changes the
+    order here too. A card whose position isn't known keeps its place among
+    the cards created around it."""
+    cards.sort(key=lambda c: (c.nid, c.ord))  # creation order first
+    keyed = []
+    last = -(10**12)
+    for i, card in enumerate(cards):
+        pos = _new_position(card)
+        if pos is None:
+            pos = last  # just after the card created before it
+        else:
+            last = pos
+        keyed.append((pos, i, card))
+    keyed.sort(key=lambda t: (t[0], t[1]))
+    return [card for _, _, card in keyed]
+
+
 def collect_cards(col: Collection, deck_name: str, conf: dict[str, Any]) -> dict:
     conf = {**conf, **deck_content(conf, deck_name)}
     query = build_search(col, deck_name, conf)
-    cards = [col.get_card(cid) for cid in col.find_cards(query)]
-    cards.sort(key=lambda c: (c.nid, c.ord))
+    cards = order_cards([col.get_card(cid) for cid in col.find_cards(query)])
 
     if conf.get("one_card_per_note"):
         # Each cloze card has different content, so only collapse siblings of
