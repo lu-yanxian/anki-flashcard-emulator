@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.31
+
+- **Card content in Options.** Show cards with their templates or with chosen fields, and pick several fields for each side from a dropdown. Cards update straight away, and the choice is remembered for each deck. The setup window lets you tick several fields per side too.
+
 ## v1.30
 
 - Keyboard shortcuts work straight away after switching decks or opening Stats from the menu bar (the study page now takes keyboard focus).

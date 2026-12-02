@@ -80,7 +80,7 @@ Each city theme has an optional background animation, off until you switch it on
 - **Stars.** Star cards (S), then study only the starred ones.
 - **Resume.** If you close the window mid-session, you can pick up where you left off next time.
 - **Optional "still learning" tag.** When this is on in Options, notes you miss get a tag (`quizlet::still-learning` by default), and it comes off once you know them. This is the only change the add-on can make to your collection, and Anki's Undo reverses it.
-- **Card templates, audio, images, MathJax and template scripts** work as they do in Anki's reviewer. You can also show one chosen field per side instead of the templates.
+- **Card templates, audio, images, MathJax and template scripts** work as they do in Anki's reviewer. Or, in **Options → Card content**, choose which fields go on each side instead, several per side if you like. The choice is remembered for each deck.
 - **Edit.** Press E to open the current card in Browse. Your edits show up in the study window straight away.
 
 ## Install

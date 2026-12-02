@@ -107,6 +107,41 @@ def _strip_cloze(text: str) -> str:
     return CLOZE_RE.sub(r"\1", text)
 
 
+def side_fields(conf: dict[str, Any], side: str) -> list[str]:
+    """The fields chosen for one side ("front" or "back"). Several can be
+    chosen; settings from before that hold a single name."""
+    names = conf.get(f"{side}_fields")
+    if isinstance(names, list):
+        return [str(n) for n in names if n]
+    one = conf.get(f"{side}_field") or ""
+    return [one] if one else []
+
+
+def deck_content(conf: dict[str, Any], deck_name: str) -> dict[str, Any]:
+    """This deck's card content settings: templates, or which fields go on
+    each side. Kept per deck, since decks have different fields; a deck
+    without its own settings uses the last ones chosen anywhere."""
+    saved = (conf.get("deck_content") or {}).get(deck_name)
+    if isinstance(saved, dict):
+        return {
+            "content_mode": "fields" if saved.get("mode") == "fields" else "templates",
+            "front_fields": side_fields({"front_fields": saved.get("front")}, "front"),
+            "back_fields": side_fields({"back_fields": saved.get("back")}, "back"),
+        }
+    return {
+        "content_mode": "fields" if conf.get("content_mode") == "fields" else "templates",
+        "front_fields": side_fields(conf, "front"),
+        "back_fields": side_fields(conf, "back"),
+    }
+
+
+def _fields_html(note: Any, names: list[str]) -> str:
+    """The chosen fields of a note, each in its own block, empty ones left out."""
+    return "".join(
+        f'<div class="qz-field">{note[n]}</div>' for n in names if _visible(note[n]) or SOUND_RE.search(note[n])
+    )
+
+
 def card_payload(
     col: Collection, card: Card, conf: dict[str, Any]
 ) -> tuple[dict, dict, bool]:
@@ -114,21 +149,17 @@ def card_payload(
     chosen fields were used) for one card."""
     note = card.note()
     notetype = card.note_type()
-    front_field = conf.get("front_field") or ""
-    back_field = conf.get("back_field") or ""
     keys = note.keys()
+    front = [n for n in side_fields(conf, "front") if n in keys]
+    back = [n for n in side_fields(conf, "back") if n in keys]
 
-    used_fields = (
-        conf.get("content_mode") == "fields"
-        and front_field in keys
-        and back_field in keys
-    )
+    used_fields = conf.get("content_mode") == "fields" and bool(front) and bool(back)
     if used_fields:
-        q_raw, a_raw = note[front_field], note[back_field]
+        q_raw, a_raw = _fields_html(note, front), _fields_html(note, back)
         q_audio, a_audio = _field_audio(q_raw), _field_audio(a_raw)
         q_html = _clean(col, _strip_cloze(q_raw))
         a_html = _clean(col, _strip_cloze(a_raw))
-        q_label, a_label = front_field, back_field
+        q_label, a_label = ", ".join(front), ", ".join(back)
     else:
         out = card.render_output(reload=True)
         q_text = out.question_text
@@ -158,6 +189,7 @@ def card_payload(
 
 
 def collect_cards(col: Collection, deck_name: str, conf: dict[str, Any]) -> dict:
+    conf = {**conf, **deck_content(conf, deck_name)}
     query = build_search(col, deck_name, conf)
     cards = [col.get_card(cid) for cid in col.find_cards(query)]
     cards.sort(key=lambda c: (c.nid, c.ord))
@@ -198,8 +230,15 @@ def collect_cards(col: Collection, deck_name: str, conf: dict[str, Any]) -> dict
             audio[card.id] = tags
         out_cards.append(data)
 
+    field_names: list[str] = []
+    for mid in css_by_type:
+        for fld in (col.models.get(int(mid)) or {}).get("flds", []):
+            if fld["name"] not in field_names:
+                field_names.append(fld["name"])
+
     return {
         "cards": out_cards,
+        "fieldNames": field_names,
         "css": {k: IMPORT_RE.sub("", v) for k, v in css_by_type.items()},
         "documentCss": document_css(css_by_type.values()),
         "audio": audio,

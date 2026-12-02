@@ -118,6 +118,7 @@
       ".qz-cardframe{display:block;width:100%;height:48px;border:0;background:transparent;color-scheme:" +
       (DATA.night ? "dark" : "light") + "}";
     css += ".card{color:inherit}";
+    css += ".qz-field+.qz-field{margin-top:.3em}"; // several chosen fields on one side
     css += ".qz-measure{width:max-content!important;max-width:none!important}" +
       ".qz-measure,.qz-measure *{white-space:nowrap!important}"; // the card takes the ink of whatever holds it (see --card-ink)
     return css;
@@ -1101,8 +1102,10 @@
     els.root.classList.toggle("options-open", open);
     els.options.inert = !open;
     els.optionsBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) els.optionsClose.focus();
-    else if (picker.open || resumeOpen) { /* leave focus alone */ }
+    if (open) {
+      els.optionsClose.focus();
+      requestAnimationFrame(() => document.querySelectorAll(".qz-fielddrop-btn").forEach((b) => b.qzPaint && b.qzPaint()));
+    } else if (picker.open || resumeOpen) { /* leave focus alone */ }
     else if (settings.mode === "flashcards") els.flipper.focus();
     else if (ext[settings.mode] && ext[settings.mode].focus) ext[settings.mode].focus();
   }
@@ -1355,6 +1358,10 @@
     if (deckMenuOpen()) {
       openDeckMenu(false);
       els.deck.focus();
+    } else if (fieldDropOpen()) {
+      const open = document.querySelector(".qz-fielddrop-list:not([hidden])");
+      closeFieldDrops();
+      open.parentElement.querySelector(".qz-fielddrop-btn").focus();
     } else if (clockOpen()) {
       openClock(false);
       ck.btn.focus();
@@ -2264,6 +2271,146 @@
   });
   els.selCancel.addEventListener("click", () => closePicker(false));
   els.selApply.addEventListener("click", () => closePicker(true));
+
+  // ---------------------------------------------------------------- card content (Options)
+  // Templates, or which note fields go on each side (several allowed).
+  // Remembered per deck in Python, which redraws the loaded cards in place.
+
+  const content = (() => {
+    const c = DATA.content || {};
+    return {
+      mode: c.content_mode === "fields" ? "fields" : "templates",
+      front: new Set(c.front_fields || []),
+      back: new Set(c.back_fields || []),
+    };
+  })();
+  const FIELD_NAMES = Array.isArray(DATA.fieldNames) ? DATA.fieldNames : [];
+  const contentEls = {
+    pick: $("optFieldPick"),
+    note: $("optContentNote"),
+    front: $("optFrontFields"),
+    back: $("optBackFields"),
+  };
+  let contentTimer = 0;
+
+  function contentNote(text, warn) {
+    contentEls.note.textContent = text;
+    contentEls.note.classList.toggle("warn", !!warn);
+  }
+  // one dropdown per side; its list stays open while fields are ticked
+  function renderFieldChips() {
+    [["front", contentEls.front], ["back", contentEls.back]].forEach(([side, host]) => {
+      host.replaceChildren();
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qz-fielddrop-btn";
+      btn.setAttribute("aria-haspopup", "listbox");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-labelledby", (side === "front" ? "optFrontLabel " : "optBackLabel ") + host.id + "Text");
+      const text = document.createElement("span");
+      text.className = "qz-fielddrop-text";
+      text.id = host.id + "Text";
+      btn.append(text);
+      btn.insertAdjacentHTML("beforeend", '<svg class="qz-fielddrop-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>');
+      const list = document.createElement("div");
+      list.className = "qz-fielddrop-list";
+      list.setAttribute("role", "listbox");
+      list.setAttribute("aria-multiselectable", "true");
+      list.hidden = true;
+      // as many names as fit, then "+3" for the rest
+      const paintText = () => {
+        const chosen = FIELD_NAMES.filter((n) => content[side].has(n));
+        btn.title = chosen.join(", ");
+        text.classList.toggle("empty", !chosen.length);
+        text.textContent = chosen.length ? chosen.join(", ") : "Choose fields";
+        if (!text.clientWidth) return; // not laid out yet (Options closed)
+        for (let i = chosen.length - 1; i >= 1 && text.scrollWidth > text.clientWidth; i--) {
+          text.textContent = chosen.slice(0, i).join(", ") + " +" + (chosen.length - i);
+        }
+      };
+      btn.qzPaint = paintText;
+      FIELD_NAMES.forEach((name) => {
+        const row = document.createElement("label");
+        row.className = "qz-fielddrop-item";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = content[side].has(name);
+        box.addEventListener("change", () => {
+          if (box.checked) content[side].add(name);
+          else content[side].delete(name);
+          paintText();
+          queueContent();
+        });
+        const span = document.createElement("span");
+        span.textContent = name;
+        row.append(box, span);
+        list.append(row);
+      });
+      btn.addEventListener("click", () => {
+        const open = list.hidden;
+        closeFieldDrops();
+        list.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      paintText();
+      host.append(btn, list);
+    });
+  }
+  function closeFieldDrops() {
+    document.querySelectorAll(".qz-fielddrop-list").forEach((l) => (l.hidden = true));
+    document.querySelectorAll(".qz-fielddrop-btn").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  }
+  function fieldDropOpen() {
+    return !!document.querySelector(".qz-fielddrop-list:not([hidden])");
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (fieldDropOpen() && !e.target.closest(".qz-fielddrop")) closeFieldDrops();
+  });
+  function paintContent() {
+    document.querySelectorAll('input[name="optContent"]').forEach((r) => (r.checked = r.value === content.mode));
+    const wasHidden = contentEls.pick.hidden;
+    contentEls.pick.hidden = content.mode !== "fields";
+    if (wasHidden && !contentEls.pick.hidden) document.querySelectorAll(".qz-fielddrop-btn").forEach((b) => b.qzPaint && b.qzPaint());
+    if (content.mode === "fields" && !(content.front.size && content.back.size)) {
+      contentNote("Pick at least one field for the front and one for the back.", true);
+    } else {
+      contentNote("Remembered for this deck.");
+    }
+  }
+  function queueContent() {
+    paintContent();
+    clearTimeout(contentTimer);
+    if (content.mode === "fields" && !(content.front.size && content.back.size)) return;
+    contentTimer = setTimeout(() => {
+      const ordered = (set) => FIELD_NAMES.filter((n) => set.has(n)); // note-type order
+      send("content:" + JSON.stringify({ mode: content.mode, front: ordered(content.front), back: ordered(content.back) }));
+    }, 350);
+  }
+  window.qzContentApplied = function (fallbacks) {
+    if (fallbacks > 0) {
+      contentNote(fallbacks + (fallbacks === 1 ? " card doesn't" : " cards don't") + " have these fields, so " + (fallbacks === 1 ? "it shows its" : "they show their") + " template.", true);
+    } else paintContent();
+  };
+  document.querySelectorAll('input[name="optContent"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      content.mode = r.value;
+      if (content.mode === "fields") {
+        // first time: a sensible start, the first field on the front and the second on the back
+        if (!content.front.size && FIELD_NAMES[0]) content.front.add(FIELD_NAMES[0]);
+        if (!content.back.size && FIELD_NAMES.length) content.back.add(FIELD_NAMES[1] || FIELD_NAMES[0]);
+        renderFieldChips();
+      }
+      queueContent();
+    }),
+  );
+  if (FIELD_NAMES.length) {
+    renderFieldChips();
+    paintContent();
+  } else {
+    $("optContentHead").hidden = true;
+    $("optContent").hidden = true;
+  }
 
   // ---------------------------------------------------------------- updates from Anki
 

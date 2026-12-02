@@ -1,6 +1,7 @@
 Most of these are set from the add-on's own windows, so you rarely need to edit them here.
 
-- `content_mode`: `"templates"` shows cards the way Anki's reviewer renders them; `"fields"` shows `front_field` on one side and `back_field` on the other.
+- `content_mode`: `"templates"` shows cards the way Anki's reviewer renders them; `"fields"` shows the fields in `front_fields` on one side and `back_fields` on the other (several fields can go on each side). `front_field` / `back_field` are the single-field settings from older versions.
+- `deck_content`: each deck's own choice, set from the setup window or from Options → Card content; decks not listed here use `content_mode`, `front_fields` and `back_fields`.
 - `search_filter`: extra Anki search text added to the deck search, e.g. `tag:lesson3` or `-is:new`.
 - `one_card_per_note`: if true, sibling cards (e.g. reverse cards) are skipped so each note appears once. Cloze cards are always kept, since each one asks something different.
 - `include_suspended`: include suspended cards in the session.

@@ -19,7 +19,7 @@ import os
 import time
 from typing import Any
 
-from anki.collection import OpChanges
+from anki.collection import Collection, OpChanges
 from anki.utils import ids2str
 from aqt import dialogs, gui_hooks, mw
 from aqt.operations import CollectionOp, QueryOp
@@ -35,6 +35,8 @@ from aqt.qt import (
     QKeyEvent,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMenu,
     QRadioButton,
     QVBoxLayout,
@@ -48,7 +50,7 @@ from aqt.utils import restoreGeom, saveGeom, showWarning, tooltip
 from aqt.webview import AnkiWebView
 
 from . import stats as qstats
-from .cards import build_search, card_payload, collect_cards
+from .cards import build_search, card_payload, collect_cards, deck_content
 
 ADDON_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(ADDON_DIR, "web")
@@ -60,6 +62,9 @@ DEFAULTS: dict[str, Any] = {
     "content_mode": "templates",
     "front_field": "",
     "back_field": "",
+    "front_fields": [],
+    "back_fields": [],
+    "deck_content": {},
     "search_filter": "",
     "one_card_per_note": True,
     "include_suspended": False,
@@ -116,6 +121,23 @@ def get_config() -> dict[str, Any]:
 
 def write_config(conf: dict[str, Any]) -> None:
     mw.addonManager.writeConfig(MODULE, conf)
+
+
+def set_deck_content(conf: dict[str, Any], deck_name: str, mode: str, front: list, back: list) -> None:
+    """Remember a deck's card content, and make it the default for decks
+    that haven't been given their own."""
+    entry = {"mode": mode}
+    if front:
+        entry["front"] = list(front)
+    if back:
+        entry["back"] = list(back)
+    old = conf.get("deck_content") or {}
+    conf["deck_content"] = {**old, deck_name: entry}
+    conf["content_mode"] = mode
+    if front:
+        conf["front_fields"] = list(front)
+    if back:
+        conf["back_fields"] = list(back)
 
 
 # ---------------------------------------------------------------------------
@@ -368,14 +390,11 @@ class SetupDialog(QDialog):
         form.addRow("", self.include_susp)
 
         self.mode_templates = QRadioButton("Show cards as Anki renders them (templates)")
-        self.mode_fields = QRadioButton("Pick one field for each side")
+        self.mode_fields = QRadioButton("Pick the fields for each side")
         group = QButtonGroup(self)
         group.addButton(self.mode_templates)
         group.addButton(self.mode_fields)
-        if self.conf["content_mode"] == "fields":
-            self.mode_fields.setChecked(True)
-        else:
-            self.mode_templates.setChecked(True)
+        self.mode_templates.setChecked(True)
         mode_box = QVBoxLayout()
         mode_box.addWidget(self.mode_templates)
         mode_box.addWidget(self.mode_fields)
@@ -384,13 +403,16 @@ class SetupDialog(QDialog):
         mode_box.setContentsMargins(0, 0, 0, 0)
         form.addRow("Card content", mode_widget)
 
-        self.front_combo = QComboBox()
-        self.back_combo = QComboBox()
+        # several fields can go on each side: tick them
+        self.front_list = QListWidget()
+        self.back_list = QListWidget()
         fields_row = QHBoxLayout()
-        fields_row.addWidget(QLabel("Front"))
-        fields_row.addWidget(self.front_combo, 1)
-        fields_row.addWidget(QLabel("Back"))
-        fields_row.addWidget(self.back_combo, 1)
+        for label, lst in (("Front", self.front_list), ("Back", self.back_list)):
+            lst.setMaximumHeight(110)
+            col_box = QVBoxLayout()
+            col_box.addWidget(QLabel(label))
+            col_box.addWidget(lst)
+            fields_row.addLayout(col_box, 1)
         self.fields_widget = QWidget()
         self.fields_widget.setLayout(fields_row)
         fields_row.setContentsMargins(0, 0, 0, 0)
@@ -417,7 +439,13 @@ class SetupDialog(QDialog):
 
     def refresh_fields(self) -> None:
         col = mw.col
-        did = col.decks.id_for_name(self.deck_combo.currentText())
+        deck_name = self.deck_combo.currentText()
+        content = deck_content(self.conf, deck_name)  # remembered per deck
+        if content["content_mode"] == "fields":
+            self.mode_fields.setChecked(True)
+        else:
+            self.mode_templates.setChecked(True)
+        did = col.decks.id_for_name(deck_name)
         names: list[str] = []
         if did:
             dids = col.decks.deck_and_child_ids(did)
@@ -432,19 +460,27 @@ class SetupDialog(QDialog):
                 for fld in notetype["flds"]:
                     if fld["name"] not in names:
                         names.append(fld["name"])
-        for combo, saved, default_idx in (
-            (self.front_combo, self.conf.get("front_field"), 0),
-            (self.back_combo, self.conf.get("back_field"), 1),
+        for lst, saved, default_idx in (
+            (self.front_list, content["front_fields"], 0),
+            (self.back_list, content["back_fields"], 1),
         ):
-            current = combo.currentText() or saved
-            combo.blockSignals(True)
-            combo.clear()
-            combo.addItems(names)
-            if current in names:
-                combo.setCurrentIndex(names.index(current))
-            elif len(names) > default_idx:
-                combo.setCurrentIndex(default_idx)
-            combo.blockSignals(False)
+            chosen = [n for n in saved if n in names]
+            if not chosen and len(names) > default_idx:
+                chosen = [names[default_idx]]
+            lst.clear()
+            for name in names:
+                item = QListWidgetItem(name)
+                item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Checked if name in chosen else Qt.CheckState.Unchecked)
+                lst.addItem(item)
+
+    @staticmethod
+    def _checked(lst: QListWidget) -> list[str]:
+        return [
+            lst.item(i).text()
+            for i in range(lst.count())
+            if lst.item(i).checkState() == Qt.CheckState.Checked
+        ]
 
     def update_enabled(self) -> None:
         self.fields_widget.setEnabled(self.mode_fields.isChecked())
@@ -458,12 +494,12 @@ class SetupDialog(QDialog):
         conf["search_filter"] = self.search_edit.text().strip()
         conf["one_card_per_note"] = self.one_per_note.isChecked()
         conf["include_suspended"] = self.include_susp.isChecked()
-        conf["content_mode"] = "fields" if self.mode_fields.isChecked() else "templates"
-        conf["front_field"] = self.front_combo.currentText()
-        conf["back_field"] = self.back_combo.currentText()
-        if conf["content_mode"] == "fields" and conf["front_field"] == conf["back_field"]:
-            showWarning("Pick two different fields for the front and back.", parent=self)
+        mode = "fields" if self.mode_fields.isChecked() else "templates"
+        front, back = self._checked(self.front_list), self._checked(self.back_list)
+        if mode == "fields" and not (front and back):
+            showWarning("Tick at least one field for the front and one for the back.", parent=self)
             return
+        set_deck_content(conf, deck_name, mode, front, back)
         try:
             build_search(mw.col, deck_name, conf)
         except Exception as err:  # invalid search syntax
@@ -561,6 +597,8 @@ class FlashcardViewer(QDialog):
                 for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=True)
             ],
             "openStats": open_stats,
+            "content": deck_content(conf, deck_name),
+            "fieldNames": payload.get("fieldNames", []),
             "clock": clock,
             "cards": payload["cards"],
             "css": payload["css"],
@@ -601,6 +639,45 @@ class FlashcardViewer(QDialog):
         self.web.stdHtml(body, css=[], js=[], head=head, context=self, default_css=False)
         # keys go to the page straight away, also after switching decks
         self.web.setFocus()
+
+    def _set_content(self, mode: str, front: list[str], back: list[str]) -> None:
+        """Options → Card content: show this deck's cards with their templates
+        or with the chosen fields, and redraw every loaded card in place."""
+        if mode == "fields" and not (front and back):
+            return
+        set_deck_content(self.conf, self.deck_name, mode, front, back)
+        saved = get_config()
+        set_deck_content(saved, self.deck_name, mode, front, back)
+        write_config(saved)
+        conf = {**self.conf, **deck_content(self.conf, self.deck_name)}
+        ids = list(self.cards_by_id)
+
+        def op(col: Collection) -> tuple[list[dict], dict, int]:
+            updates, audio, fallbacks = [], {}, 0
+            for cid in ids:
+                try:
+                    card = col.get_card(cid)
+                except Exception:  # deleted since
+                    continue
+                data, tags, used = card_payload(col, card, conf)
+                if mode == "fields" and not used:
+                    fallbacks += 1
+                updates.append(data)
+                audio[cid] = tags
+            return updates, audio, fallbacks
+
+        def on_done(result: tuple[list[dict], dict, int]) -> None:
+            if self._closed:
+                return
+            updates, audio, fallbacks = result
+            self.audio.update(audio)
+            self.cards_by_id.update({u["id"]: u for u in updates})
+            self.web.eval(
+                f"window.qzUpdateCards && window.qzUpdateCards({_json_for_script(updates)});"
+                f"window.qzContentApplied && window.qzContentApplied({fallbacks});"
+            )
+
+        QueryOp(parent=self, op=op, success=on_done).run_in_background()
 
     def _switch_deck(self, deck_name: str, clock: Any) -> None:
         """Load another deck in this window. The extra search from the setup
@@ -703,6 +780,13 @@ class FlashcardViewer(QDialog):
             pairs, _, secs = arg.partition(":")
             add_match_history(self.deck_id, int(pairs), round(float(secs), 1))
             self._bump(g=1)
+        elif action == "content":
+            info = json.loads(arg)
+            self._set_content(
+                "fields" if info.get("mode") == "fields" else "templates",
+                [str(n) for n in info.get("front") or []],
+                [str(n) for n in info.get("back") or []],
+            )
         elif action == "switchdeck":
             info = json.loads(arg)
             self._switch_deck(str(info["deck"]), info.get("clock"))
@@ -890,8 +974,7 @@ class FlashcardViewer(QDialog):
             return
         conf = get_config()
         conf["study"] = self.conf["study"]
-        for key in ("content_mode", "front_field", "back_field"):
-            conf[key] = self.conf[key]
+        conf.update(deck_content(self.conf, self.deck_name))
         updates = []
         for cid in list(self.edited):
             try:

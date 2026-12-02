@@ -275,6 +275,20 @@
       <span class="qz-switch-text"><b>Dark cards</b><small>Ink-dark cards with cream text and a cobalt frame, instead of snow and steel.</small></span>
     </label>
 
+    <h3 class="qz-opt-head" id="optContentHead">Card content</h3>
+    <div class="qz-content" id="optContent">
+      <fieldset class="qz-segment">
+        <legend>Show cards with</legend>
+        <label><input type="radio" name="optContent" value="templates"><span>Templates</span></label>
+        <label><input type="radio" name="optContent" value="fields"><span>Chosen fields</span></label>
+      </fieldset>
+      <div class="qz-fieldpick" id="optFieldPick" hidden>
+        <div class="qz-fieldpick-side"><span class="qz-fieldpick-label" id="optFrontLabel">Front</span><div class="qz-fielddrop" id="optFrontFields"></div></div>
+        <div class="qz-fieldpick-side"><span class="qz-fieldpick-label" id="optBackLabel">Back</span><div class="qz-fielddrop" id="optBackFields"></div></div>
+      </div>
+      <p class="qz-opt-note" id="optContentNote"></p>
+    </div>
+
     <h3 class="qz-opt-head">Flashcards</h3>
     <label class="qz-switch">
       <input type="checkbox" id="optTrack">
