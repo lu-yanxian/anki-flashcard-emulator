@@ -70,6 +70,7 @@ DEFAULTS: dict[str, Any] = {
     "include_suspended": False,
     "tag_name": "quizlet::still-learning",
     "study": {
+        "anki_order": False,
         "shuffle": False,
         "start_side": "front",
         "track_progress": True,
@@ -679,9 +680,11 @@ class FlashcardViewer(QDialog):
 
         QueryOp(parent=self, op=op, success=on_done).run_in_background()
 
-    def _switch_deck(self, deck_name: str, clock: Any) -> None:
+    def _switch_deck(self, deck_name: str, clock: Any, reload: bool = False) -> None:
         """Load another deck in this window. The extra search from the setup
-        window belonged to the old deck, so the new one shows all its cards."""
+        window belonged to the old deck, so the new one shows all its cards.
+        With reload, load this same deck again (e.g. in a new card order),
+        keeping its search."""
 
         def failed(msg: str) -> None:
             self._switching = False
@@ -704,7 +707,8 @@ class FlashcardViewer(QDialog):
         av_player.stop_and_clear_queue()
 
         conf = copy.deepcopy(self.conf)
-        conf["search_filter"] = ""
+        if not reload:
+            conf["search_filter"] = ""
 
         def on_done(payload: dict) -> None:
             if self._closed:
@@ -713,11 +717,12 @@ class FlashcardViewer(QDialog):
                 failed(f"No cards in {deck_name.split('::')[-1]}.")
                 return
             self._switching = False
-            self.conf["search_filter"] = ""
-            saved = get_config()
-            saved["last_deck"] = deck_name
-            saved["search_filter"] = ""
-            write_config(saved)
+            if not reload:
+                self.conf["search_filter"] = ""
+                saved = get_config()
+                saved["last_deck"] = deck_name
+                saved["search_filter"] = ""
+                write_config(saved)
             self._load(deck_name, payload, clock=clock)
 
         def on_fail(err: Exception) -> None:
@@ -787,6 +792,9 @@ class FlashcardViewer(QDialog):
                 [str(n) for n in info.get("front") or []],
                 [str(n) for n in info.get("back") or []],
             )
+        elif action == "reload":  # e.g. after changing the card order
+            info = json.loads(arg)
+            self._switch_deck(self.deck_name, info.get("clock"), reload=True)
         elif action == "switchdeck":
             info = json.loads(arg)
             self._switch_deck(str(info["deck"]), info.get("clock"))

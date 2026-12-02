@@ -218,7 +218,11 @@ def order_cards(cards: list[Card]) -> list[Card]:
 def collect_cards(col: Collection, deck_name: str, conf: dict[str, Any]) -> dict:
     conf = {**conf, **deck_content(conf, deck_name)}
     query = build_search(col, deck_name, conf)
-    cards = order_cards([col.get_card(cid) for cid in col.find_cards(query)])
+    cards = [col.get_card(cid) for cid in col.find_cards(query)]
+    if (conf.get("study") or {}).get("anki_order"):
+        cards = order_cards(cards)  # Options → Follow Anki's card order
+    else:
+        cards.sort(key=lambda c: (c.nid, c.ord))  # the order notes were added
 
     if conf.get("one_card_per_note"):
         # Each cloze card has different content, so only collapse siblings of

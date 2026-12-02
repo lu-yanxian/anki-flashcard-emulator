@@ -10,6 +10,7 @@
     "one_card_per_note": true,
     "include_suspended": false,
     "study": {
+        "anki_order": false,
         "shuffle": false,
         "start_side": "front",
         "track_progress": true,

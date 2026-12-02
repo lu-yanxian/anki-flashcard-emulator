@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.33
+
+- **Anki's card order is now optional** (Options → All modes → *Follow Anki's card order*), and off by default: cards are back in the order their notes were added, as before v1.32. Turning it on lists cards in Anki's new-card order, so Reposition in Browse rearranges them.
+
 ## v1.32
 
 - **Cards follow Anki's order.** Cards are listed in Anki's new-card order, so using **Reposition** in Browse changes their order here too (in the card picker, Add 5/10/20, and unshuffled study). Cards you've already studied keep the position they had when they were new.

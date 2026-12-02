@@ -1159,6 +1159,15 @@
     saveSettings();
     restart();
   });
+  // card order is decided when the deck loads, so changing it reloads the deck
+  $("optAnkiOrder").checked = !!settings.anki_order;
+  $("optAnkiOrder").addEventListener("change", (e) => {
+    settings.anki_order = e.target.checked;
+    saveSettings();
+    flushTime();
+    saveSession();
+    send("reload:" + JSON.stringify({ clock: clockSnapshot() }));
+  });
   els.optStarred.addEventListener("change", () => {
     settings.starred_only = els.optStarred.checked;
     saveSettings();
