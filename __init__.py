@@ -203,6 +203,28 @@ def load_selection(did: int, deck_name: str) -> list[int]:
         return []
 
 
+def load_side_set(did: int) -> dict:
+    """The card picker's second set: which set is in use ("main" or "side")
+    and the cards of the other one, kept aside until you switch back."""
+    entry = _read_json("sidesets.json").get(str(did))
+    if not isinstance(entry, dict):
+        return {"active": "main", "other": []}
+    try:
+        other = [int(i) for i in entry.get("other") or []]
+    except (ValueError, TypeError):
+        other = []
+    return {"active": "side" if entry.get("active") == "side" else "main", "other": other}
+
+
+def save_side_set(did: int, active: str, other: list[int]) -> None:
+    data = _read_json("sidesets.json")
+    if active == "main" and not other:
+        data.pop(str(did), None)  # nothing kept aside
+    else:
+        data[str(did)] = {"active": active, "other": sorted(set(other))}
+    _write_json("sidesets.json", data)
+
+
 def save_selection(did: int, deck_name: str, cids: list[int]) -> None:
     data = _read_json("selections.json")
     data.pop(deck_name, None)
@@ -614,6 +636,7 @@ class FlashcardViewer(QDialog):
                 str(cid): self.history[str(cid)] for cid in self.loaded_ids if str(cid) in self.history
             },
             "session": load_session(self.deck_id),
+            "sideSet": load_side_set(self.deck_id),
             "deckSizes": load_deck_sizes(self.deck_id),
             "matchHistory": load_match_history(self.deck_id),
             "tagName": conf.get("tag_name") or DEFAULTS["tag_name"],
@@ -781,6 +804,13 @@ class FlashcardViewer(QDialog):
                 c for c in load_selection(self.deck_id, self.deck_name) if c not in self.loaded_ids
             ]
             save_selection(self.deck_id, self.deck_name, kept + cids)
+        elif action == "sideset":
+            info = json.loads(arg)
+            save_side_set(
+                self.deck_id,
+                "side" if info.get("active") == "side" else "main",
+                [int(c) for c in info.get("other") or []],
+            )
         elif action == "matchtime":
             pairs, _, secs = arg.partition(":")
             add_match_history(self.deck_id, int(pairs), round(float(secs), 1))

@@ -1585,3 +1585,31 @@ html.night-mode body { background: #11141f; }
 .qz-fielddrop-item:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .qz-fielddrop-item input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
 #optContentNote.warn { color: var(--wrong); }
+
+/* card picker: Set A / Set B switch, coloured both ways like "Add after" */
+.qz-select-head { align-items: center; }
+.qz-select-head h2 { margin-right: 6px; }
+.qz-select-head .qz-select-count { margin-left: auto; }
+.qz-switch.qz-setswitch { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
+.qz-switch.qz-setswitch input { transform: scale(0.8); margin: -3px -4px; }
+.qz .qz-switch.qz-setswitch input:not(:checked) { background: var(--accent); }
+.qz .qz-switch.qz-setswitch input:checked { background: var(--side); }
+.qz-switch.qz-setswitch input:checked::after { background: var(--side-knob, #fff); }
+.qz-setswitch-label { font-weight: 650; color: var(--ink); min-width: 3.4em; }
+
+/* the side set has a colour of its own, from the theme */
+.qz { --side: var(--know); }
+.qz[data-theme="pittsburgh"] { --side: var(--star); --side-ink: #3b2a10; }
+.qz[data-theme="tokyo"] { --side: var(--red); }
+.qz[data-theme="edinburgh"] { --side: var(--oak); }
+.qz[data-theme="sapporo"] { --side: #f4f6f9; --side-ink: #07080d; --side-knob: var(--accent); } /* snow white, like the "Add after" switch */
+.qz-select.side-active .qz-row.on,
+.qz[data-theme] .qz-select.side-active .qz-row.on { background: color-mix(in srgb, var(--side) 16%, var(--surface)); }
+.qz-select.side-active .qz-row input:checked { background: var(--side); border-color: var(--side); }
+.qz-select.side-active .qz-row input:checked::after { border-color: var(--side-ink, #fff); }
+.qz-select.side-active .qz-row.just-added { animation-name: qz-added-side; }
+@keyframes qz-added-side { from { box-shadow: inset 4px 0 0 var(--side); } to { box-shadow: inset 4px 0 0 transparent; } }
+.qz-select.side-active .qz-btn-primary { background: var(--side); border-color: var(--side); color: var(--side-ink, #fff); }
+/* cards in the set that's put aside: a thin bar in that set's colour */
+.qz-row.in-other { box-shadow: inset 5px 0 0 var(--accent); }
+.qz-select:not(.side-active) .qz-row.in-other { box-shadow: inset 5px 0 0 var(--side); }

@@ -137,6 +137,10 @@
     <section class="qz-select" id="qzSelect" hidden aria-labelledby="qzSelTitle">
       <div class="qz-select-head">
         <h2 id="qzSelTitle">Choose cards</h2>
+        <label class="qz-switch qz-setswitch" title="Switch between two sets of chosen cards (B); the other set is kept as it is">
+          <input type="checkbox" id="qzSetSwitch" role="switch">
+          <span class="qz-setswitch-label" id="qzSetText">Set A</span>
+        </label>
         <span class="qz-select-count" id="qzSelCount" aria-live="polite"></span>
       </div>
       <div class="qz-select-tools">
@@ -408,6 +412,7 @@
       <dt>P</dt><dd>Stats</dd>
       <dt>K</dt><dd>Timer and stopwatch</dd>
       <dt>D</dt><dd>Switch deck</dd>
+      <dt>B</dt><dd>Set A / set B (choosing cards)</dd>
     </dl>
     <p class="qz-fineprint">Studying here never changes Anki's scheduling. The tag above is the only change it can make to your collection, and Anki's Undo reverses it.</p>
   </aside>

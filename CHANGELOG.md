@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.34
+
+- **Set A and set B.** A switch in the card picker (or **B**) puts your chosen cards aside as set A and lets you pick a second set, in a second theme colour, for a quick detour. Switch back and set A is as you left it; both are remembered per deck.
+- **Shift-click** now selects from the card you selected last (by click or an Add button) to the one you click, even straight after opening the picker.
+
 ## v1.33
 
 - **Anki's card order is now optional** (Options → All modes → *Follow Anki's card order*), and off by default: cards are back in the order their notes were added, as before v1.32. Turning it on lists cards in Anki's new-card order, so Reposition in Browse rearranges them.

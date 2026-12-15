@@ -51,6 +51,12 @@
   const ext = {}; // Learn and Write (study.js), created once the API below exists
   // Cards chosen in the picker. Empty means "all cards".
   let selected = new Set((DATA.selection || []).filter((id) => cardIds.has(id)));
+  // Two sets of chosen cards: the main set, and a side set for a quick detour
+  // (a few new cards from elsewhere in the deck) that leaves the main set
+  // untouched until you switch back. `selected` is the set in use; the other
+  // is kept aside.
+  let activeSet = DATA.sideSet && DATA.sideSet.active === "side" ? "side" : "main";
+  let otherSet = new Set(((DATA.sideSet && DATA.sideSet.other) || []).filter((id) => cardIds.has(id)));
 
   function poolIdx() {
     const all = cards.map((_, i) => i);
@@ -1909,9 +1915,10 @@
     "img{max-height:40px!important;width:auto!important;vertical-align:middle}";
 
   function updateCardsButton() {
-    els.cardsBtnText.textContent = selected.size
+    els.cardsBtnText.textContent = (selected.size
       ? selected.size + " of " + cards.length + " cards"
-      : "All " + cards.length + " cards";
+      : "All " + cards.length + " cards") + (activeSet === "side" ? " \u00b7 set B" : "");
+    els.root.classList.toggle("on-side-set", activeSet === "side");
   }
 
   // Search text is folded so typing is forgiving: case and accents are
@@ -2065,6 +2072,8 @@
     const on = picker.draft.has(cards[i].id);
     r.box.checked = on;
     r.el.classList.toggle("on", on);
+    // in the set that's put aside: a quiet mark, so you can see where you were
+    r.el.classList.toggle("in-other", !!picker.sets && picker.sets[picker.active === "side" ? "main" : "side"].has(cards[i].id));
     const h = hist[String(cards[i].id)];
     const starred = stars.has(cards[i].id);
     r.star.setAttribute("aria-pressed", starred ? "true" : "false");
@@ -2098,8 +2107,15 @@
     const shown = visibleIdx();
     const unselectedShown = shown.filter((i) => !picker.draft.has(cards[i].id)).length;
     els.selCount.textContent = n + " of " + cards.length + " selected";
-    els.selApply.textContent =
-      n === 0 ? "Study all " + cards.length + " cards" : n === 1 ? "Study 1 card" : "Study " + n + " cards";
+    paintSetTabs();
+    if (picker.active === "side") {
+      els.selApply.textContent = n === 0 ? "Pick cards for set B" : "Study set B (" + n + ")";
+      els.selApply.disabled = n === 0;
+    } else {
+      els.selApply.disabled = false;
+      els.selApply.textContent =
+        n === 0 ? "Study all " + cards.length + " cards" : n === 1 ? "Study 1 card" : "Study " + n + " cards";
+    }
     els.add5.disabled = els.add10.disabled = els.add20.disabled = els.addAll.disabled = unselectedShown === 0;
     els.addStarred.disabled = !shown.some((i) => stars.has(cards[i].id) && !picker.draft.has(cards[i].id));
     const review = shown.filter((i) => isReview(cards[i].id) && !picker.draft.has(cards[i].id)).length;
@@ -2124,6 +2140,7 @@
     const prev = picker.undo && picker.undo.pop();
     if (!prev) return;
     picker.draft = prev.draft;
+    picker.sets[picker.active] = picker.draft;
     recentPick = prev.recent;
     picker.rows.forEach((_, i) => paintRow(i));
     els.selUndo.disabled = !picker.undo.length;
@@ -2136,6 +2153,7 @@
       paintRow(i);
     });
     if (on && indexes.length) recentPick = cards[recent != null ? recent : indexes[indexes.length - 1]].id;
+    if (flash) picker.anchor = -1; // after an Add button, shift-click ranges from the cards it added
     if (flash && indexes.length) {
       indexes.forEach((i) => {
         const el = picker.rows[i].el;
@@ -2150,6 +2168,12 @@
 
   function toggleRow(i, shift) {
     const on = !picker.draft.has(cards[i].id);
+    if (shift && picker.anchor < 0) {
+      // no click yet since the picker opened: range from the card selected last
+      // (by click or an Add button), or else the furthest chosen card
+      const r = recentPick != null && picker.draft.has(recentPick) ? idxById.get(recentPick) : lastChosenIdx(picker.draft);
+      if (r != null && r >= 0) picker.anchor = r;
+    }
     if (shift && picker.anchor >= 0 && picker.anchor !== i) {
       const lo = Math.min(picker.anchor, i), hi = Math.max(picker.anchor, i);
       const range = [];
@@ -2211,6 +2235,27 @@
     settings.add_from = e.target.checked ? "last" : "recent"; saveSettings(); syncAddFrom();
   });
 
+  // Main set / Side set tabs: switching keeps the other set's ticks aside
+  // Set A (main) / Set B (side) toggle: switching keeps the other set's ticks aside
+  function paintSetTabs() {
+    if (!picker.sets) return;
+    $("qzSetSwitch").checked = picker.active === "side";
+    $("qzSetText").textContent = picker.active === "side" ? "Set B" : "Set A";
+  }
+  function switchSet(name) {
+    if (!picker.open || picker.active === name) return;
+    picker.active = name;
+    picker.draft = picker.sets[name];
+    picker.undo = []; // undo stays within one set
+    els.selUndo.disabled = true;
+    picker.anchor = -1;
+    recentPick = null;
+    els.select.classList.toggle("side-active", name === "side");
+    picker.rows.forEach((_, i) => paintRow(i));
+    if (els.selOnly.checked) applyFilter(); else updatePickerChrome();
+  }
+  $("qzSetSwitch").addEventListener("change", (e) => switchSet(e.target.checked ? "side" : "main"));
+
   function openPicker(initial) {
     if (picker.open) return;
     if (!picker.built) buildList();
@@ -2219,7 +2264,12 @@
     picker.open = true;
     picker.initial = initial;
     pauseClockFor();
-    picker.draft = new Set(selected);
+    picker.active = activeSet;
+    picker.sets = { main: null, side: null };
+    picker.sets[activeSet] = new Set(selected);
+    picker.sets[activeSet === "side" ? "main" : "side"] = new Set(otherSet);
+    picker.draft = picker.sets[activeSet];
+    els.select.classList.toggle("side-active", activeSet === "side");
     picker.undo = [];
     els.selUndo.disabled = true;
     picker.anchor = -1;
@@ -2239,8 +2289,11 @@
 
   function closePicker(apply) {
     if (apply) {
+      activeSet = picker.active;
       selected = new Set(picker.draft);
+      otherSet = new Set(picker.sets[activeSet === "side" ? "main" : "side"]);
       send("selection:" + JSON.stringify([...selected]));
+      send("sideset:" + JSON.stringify({ active: activeSet, other: [...otherSet] }));
       updateCardsButton();
     }
     picker.open = false;
@@ -2277,6 +2330,10 @@
     const t = e.target;
     if (t && (t.tagName === "INPUT" && t.type !== "checkbox" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
     if (e.key.toLowerCase() === "z" && !e.altKey && !e.metaKey) { e.preventDefault(); undoSel(); }
+    else if (e.key.toLowerCase() === "b" && !e.ctrlKey && !e.altKey && !e.metaKey) { // switch set A / set B
+      e.preventDefault();
+      switchSet(picker.active === "side" ? "main" : "side");
+    }
   });
   els.selCancel.addEventListener("click", () => closePicker(false));
   els.selApply.addEventListener("click", () => closePicker(true));
