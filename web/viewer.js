@@ -1400,6 +1400,23 @@
   document.addEventListener("keydown", (e) => {
     const t = e.target;
     const inField = t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
+    if (picker.open && !resumeOpen && !optionsOpen() && !statsView.open) {
+      // window-level keys work in the card picker too, but never while typing:
+      // the search box, the "where" menu, the timer's minutes and so on. (The
+      // rows' tick boxes are inputs too, but nothing is typed into them.)
+      const typing = inField && !(t.tagName === "INPUT" && t.type === "checkbox");
+      if (typing || e.ctrlKey || e.altKey || e.metaKey) return;
+      const k = e.key.toLowerCase();
+      const act = {
+        t: cycleTheme,
+        k: () => openClock(!clockOpen()),
+        p: openStats,
+        d: () => openDeckMenu(!deckMenuOpen()),
+        o: () => openOptions(true),
+      }[k];
+      if (act) { e.preventDefault(); act(); }
+      return;
+    }
     if (picker.open || resumeOpen || optionsOpen()) return;
     if (statsView.open) return;
     const m = settings.mode;

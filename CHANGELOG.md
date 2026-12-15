@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.37
+
+- **T, K, P, D and O work in the card picker** (next theme, timer, Stats, switch deck, Options). They're ignored while you type in the search box or any other text field.
+
 ## v1.36
 
 - **Shift-click** in the card picker now adds the clicked card and every card between it and the nearest chosen card above it (or from the top of the deck), whatever you clicked before. With card 3 chosen, shift-clicking card 6 adds 4, 5 and 6.
