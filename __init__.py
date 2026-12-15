@@ -93,6 +93,7 @@ DEFAULTS: dict[str, Any] = {
         "add_random": False,
         "shortcuts": True,
         "clock_visible": True,
+        "clock_pause_picker": True,
         "clock_minutes": 25,
         "search_in": "",
         "fit_text": True,

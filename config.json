@@ -33,6 +33,7 @@
         "add_random": false,
         "shortcuts": true,
         "clock_visible": true,
+        "clock_pause_picker": true,
         "clock_minutes": 25,
         "search_in": "",
         "fit_text": true,

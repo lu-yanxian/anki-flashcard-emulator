@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.39
+
+- **Auto-pause** switch in the timer menu, next to Hide (on by default): turn it off to keep the timer and stopwatch running while you choose cards.
+- Typing a length in the timer's **Other** box shows it on the timer straight away.
+
 ## v1.38
 
 - In the card picker, **Enter** studies the chosen cards and **Backspace** goes back, unless you're typing in a box or a button has focus.

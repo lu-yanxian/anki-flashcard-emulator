@@ -40,7 +40,7 @@
   const settings = Object.assign(
     { shuffle: false, start_side: "front", track_progress: true, starred_only: false, front_size: 180, back_size: 140,
       mode: "flashcards", match_pairs: 6, choose_on_open: true, autoplay_audio: false,
-      learn_types: "both", any_line: true, auto_advance: true, tag_still_learning: false, track_stats: true, add_from: "last", add_random: false, clock_visible: true, clock_minutes: 25, search_in: "", fit_text: true, fit_floor: 70, fit_sides: "both", theme: "classic", effects: {}, sapporo_dark: false },
+      learn_types: "both", any_line: true, auto_advance: true, tag_still_learning: false, track_stats: true, add_from: "last", add_random: false, clock_visible: true, clock_pause_picker: true, clock_minutes: 25, search_in: "", fit_text: true, fit_floor: 70, fit_sides: "both", theme: "classic", effects: {}, sapporo_dark: false },
     DATA.settings || {},
     DATA.deckSizes || {} // text sizes saved for this deck win over the general ones
   );
@@ -2851,6 +2851,7 @@
   // Choosing cards isn't studying: pause whatever is running, and pick it up
   // again on the way out.
   function pauseClockFor() {
+    if (settings.clock_pause_picker === false) return; // the timer menu's "Pause while choosing cards" is off
     const t = clock.timer, w = clock.watch;
     clock.held = { timer: t.running, watch: w.running };
     if (t.running) { t.left = timerLeft(); t.running = false; }
@@ -2876,6 +2877,7 @@
     if (open) {
       if (clock.timer.done) { clock.timer.done = false; clock.timer.left = clock.timer.len; } // seen: dismiss the alarm
       ck.show.checked = settings.clock_visible === false;
+      $("qzClockPause").checked = settings.clock_pause_picker !== false;
       paintClock();
       replay(ck.panel);
       ck.timerGo.focus();
@@ -2905,6 +2907,16 @@
       paintClock();
     }
   });
+  // the timer shows the length as it's typed (saved once the box is left or Enter pressed)
+  ck.custom.addEventListener("input", () => {
+    const t = clock.timer;
+    if (t.running) return;
+    const v = Number(ck.custom.value);
+    const min = v > 0 ? Math.max(1, Math.min(600, Math.round(v))) : Number(settings.clock_minutes) || 25;
+    t.len = t.left = min * 60000;
+    t.done = false;
+    paintClock();
+  });
   ck.custom.addEventListener("change", () => {
     if (Number(ck.custom.value) > 0 && !clock.timer.running) { setTimerLength(Number(ck.custom.value)); paintClock(); }
   });
@@ -2915,6 +2927,12 @@
     clock.watch.acc = 0;
     clock.watch.startAt = Date.now();
     paintClock();
+  });
+  $("qzClockPause").addEventListener("change", (e) => {
+    settings.clock_pause_picker = e.target.checked;
+    saveSettings();
+    // turned off while choosing cards: let anything paused for the picker run on
+    if (!e.target.checked && picker.open) resumeClockAfter();
   });
   ck.show.addEventListener("change", () => {
     settings.clock_visible = !ck.show.checked;
