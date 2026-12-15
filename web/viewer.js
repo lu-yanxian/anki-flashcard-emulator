@@ -2153,7 +2153,6 @@
       paintRow(i);
     });
     if (on && indexes.length) recentPick = cards[recent != null ? recent : indexes[indexes.length - 1]].id;
-    if (flash) picker.anchor = -1; // after an Add button, shift-click ranges from the cards it added
     if (flash && indexes.length) {
       indexes.forEach((i) => {
         const el = picker.rows[i].el;
@@ -2166,19 +2165,18 @@
     if (els.selOnly.checked && !on) applyFilter(); else updatePickerChrome();
   }
 
+  // Shift-click fills the gap above the card clicked: every card after the
+  // nearest chosen card before it, down to it (from the top if none is
+  // chosen above). With card 3 chosen, shift-clicking 6 adds 4, 5 and 6, so
+  // an exact number of cards can be added near the front of a deck.
   function toggleRow(i, shift) {
     const on = !picker.draft.has(cards[i].id);
-    if (shift && picker.anchor < 0) {
-      // no click yet since the picker opened: range from the card selected last
-      // (by click or an Add button), or else the furthest chosen card
-      const r = recentPick != null && picker.draft.has(recentPick) ? idxById.get(recentPick) : lastChosenIdx(picker.draft);
-      if (r != null && r >= 0) picker.anchor = r;
-    }
-    if (shift && picker.anchor >= 0 && picker.anchor !== i) {
-      const lo = Math.min(picker.anchor, i), hi = Math.max(picker.anchor, i);
+    if (shift && on) {
+      let from = i - 1;
+      while (from >= 0 && !picker.draft.has(cards[from].id)) from--;
       const range = [];
-      for (let k = lo; k <= hi; k++) if (!picker.rows[k].el.hidden) range.push(k);
-      setRows(range, on, false, i); // the card clicked, whichever end of the range it's at
+      for (let k = from + 1; k <= i; k++) if (!picker.rows[k].el.hidden) range.push(k);
+      setRows(range, true, false, i);
       picker.anchor = i;
       return range;
     }
@@ -2226,7 +2224,7 @@
       : v === "recent"
       ? "Add 5, 10 and 20 take the next unticked cards after the one you selected last."
       : "Add 5, 10 and 20 take the next unticked cards after the last one in the deck you've chosen.") +
-      " Shift-click selects a range.";
+      " Shift-click fills in every card back to the last chosen one.";
   }
   $("qzAddRandom").addEventListener("change", (e) => {
     settings.add_random = e.target.checked; saveSettings(); syncAddFrom();

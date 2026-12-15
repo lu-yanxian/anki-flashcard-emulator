@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.36
+
+- **Shift-click** in the card picker now adds the clicked card and every card between it and the nearest chosen card above it (or from the top of the deck), whatever you clicked before. With card 3 chosen, shift-clicking card 6 adds 4, 5 and 6.
+
 ## v1.35
 
 - On set B, the Study button takes set B's colour in Tokyo (red) and Edinburgh, and turns ice blue in Sapporo (set B is already white there).
