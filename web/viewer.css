@@ -1613,3 +1613,13 @@ html.night-mode body { background: #11141f; }
 /* cards in the set that's put aside: a thin bar in that set's colour */
 .qz-row.in-other { box-shadow: inset 5px 0 0 var(--accent); }
 .qz-select:not(.side-active) .qz-row.in-other { box-shadow: inset 5px 0 0 var(--side); }
+
+/* Options → Keys: the "Shortcuts on" box sits beside the heading */
+/* the section's top rule and spacing move from the heading to the row */
+.qz-keys-head { display: flex; align-items: center; gap: 12px; margin: 8px 0 -4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.qz-keys-head .qz-opt-head { margin: 0; padding-top: 0; border-top: 0; }
+.qz-keys-head .qz-keys-toggle { margin-left: 0; gap: 5px; font-size: 12px; }
+.qz-keys-head .qz-keys-toggle input { width: 13px; height: 13px; border-width: 1.5px; border-radius: 3.5px; }
+.qz-keys-head .qz-keys-toggle input:checked::after { width: 6px; height: 3px; border-width: 0 0 1.5px 1.5px; }
+.qz-keys { transition: opacity 0.15s; }
+.qz-keys.off { opacity: 0.4; }

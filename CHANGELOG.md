@@ -3,6 +3,7 @@
 ## v1.37
 
 - **T, K, P, D and O work in the card picker** (next theme, timer, Stats, switch deck, Options). They're ignored while you type in the search box or any other text field.
+- **Shortcuts on/off.** A small box next to Options → Keys turns keyboard shortcuts off for a while (on by default). Esc, typing in answer and search boxes, and clicking still work.
 
 ## v1.36
 

@@ -101,6 +101,8 @@ Works with Anki 23.10 and newer.
 
 ## Keys
 
+Keyboard shortcuts can be switched off for a while with the small **On/Off** box next to *Keys* in Options.
+
 | Key | Action |
 | --- | --- |
 | Space, click | Flip |

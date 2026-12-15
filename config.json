@@ -31,6 +31,7 @@
         "track_stats": true,
         "add_from": "last",
         "add_random": false,
+        "shortcuts": true,
         "clock_visible": true,
         "clock_minutes": 25,
         "search_in": "",

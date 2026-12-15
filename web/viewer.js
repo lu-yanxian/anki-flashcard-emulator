@@ -1397,9 +1397,25 @@
     }
   }, true);
 
+  // Options → Keys → "Shortcuts on": off, single keys do nothing outside a
+  // text box (Esc still closes things, and typing an answer still works)
+  const shortcutsOn = () => settings.shortcuts !== false;
+  function paintKeysToggle() {
+    $("optKeys").checked = shortcutsOn();
+    $("optKeysText").textContent = shortcutsOn() ? "On" : "Off";
+    $("optKeysList").classList.toggle("off", !shortcutsOn());
+  }
+  paintKeysToggle();
+  $("optKeys").addEventListener("change", (e) => {
+    settings.shortcuts = e.target.checked;
+    paintKeysToggle();
+    saveSettings();
+  });
+
   document.addEventListener("keydown", (e) => {
     const t = e.target;
     const inField = t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
+    if (!shortcutsOn() && !(inField && !(t.tagName === "INPUT" && t.type === "checkbox"))) return;
     if (picker.open && !resumeOpen && !optionsOpen() && !statsView.open) {
       // window-level keys work in the card picker too, but never while typing:
       // the search box, the "where" menu, the timer's minutes and so on. (The
@@ -2341,7 +2357,7 @@
   );
   els.selUndo.addEventListener("click", undoSel);
   document.addEventListener("keydown", (e) => { // Z or Ctrl+Z undoes in the picker too
-    if (!picker.open || optionsOpen() || statsView.open) return;
+    if (!picker.open || optionsOpen() || statsView.open || !shortcutsOn()) return;
     const t = e.target;
     if (t && (t.tagName === "INPUT" && t.type !== "checkbox" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
     if (e.key.toLowerCase() === "z" && !e.altKey && !e.metaKey) { e.preventDefault(); undoSel(); }

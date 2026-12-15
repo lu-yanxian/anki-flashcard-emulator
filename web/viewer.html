@@ -393,8 +393,14 @@
 
     <button class="qz-btn qz-btn-outline" id="qzRestart">Restart this mode</button>
 
-    <h3 class="qz-opt-head">Keys</h3>
-    <dl class="qz-keys">
+    <div class="qz-keys-head">
+      <h3 class="qz-opt-head">Keys</h3>
+      <label class="qz-addrandom qz-keys-toggle" title="Turn keyboard shortcuts off for a while, e.g. if one gets in the way. Typing in answer and search boxes always works.">
+        <input type="checkbox" id="optKeys" aria-label="Keyboard shortcuts">
+        <span id="optKeysText">On</span>
+      </label>
+    </div>
+    <dl class="qz-keys" id="optKeysList">
       <dt>Space</dt><dd>Flip</dd>
       <dt>↑ ↓</dt><dd>Flip upward / downward</dd>
       <dt>← →</dt><dd id="keyArrowsText">Previous / next</dd>

@@ -91,6 +91,7 @@ DEFAULTS: dict[str, Any] = {
         "track_stats": True,
         "add_from": "last",
         "add_random": False,
+        "shortcuts": True,
         "clock_visible": True,
         "clock_minutes": 25,
         "search_in": "",
