@@ -2365,6 +2365,19 @@
       e.preventDefault();
       switchSet(picker.active === "side" ? "main" : "side");
     }
+    // Enter studies the chosen cards, Backspace goes back; not while a button
+    // has focus (Enter presses that button) or a menu/panel is open
+    else if ((e.key === "Enter" || e.key === "Backspace") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      if (clockOpen() || deckMenuOpen() || fieldDropOpen()) return;
+      if (t && (t.tagName === "BUTTON" || t.tagName === "A")) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!els.selApply.disabled) closePicker(true);
+      } else if (!els.selCancel.hidden) {
+        e.preventDefault();
+        closePicker(false);
+      }
+    }
   });
   els.selCancel.addEventListener("click", () => closePicker(false));
   els.selApply.addEventListener("click", () => closePicker(true));

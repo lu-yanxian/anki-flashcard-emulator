@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.38
+
+- In the card picker, **Enter** studies the chosen cards and **Backspace** goes back, unless you're typing in a box or a button has focus.
+
 ## v1.37
 
 - **T, K, P, D and O work in the card picker** (next theme, timer, Stats, switch deck, Options). They're ignored while you type in the search box or any other text field.

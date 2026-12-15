@@ -122,6 +122,7 @@ Keyboard shortcuts can be switched off for a while with the small **On/Off** box
 | K | Timer and stopwatch |
 | D | Switch deck |
 | B | Switch between set A and set B (choosing cards) |
+| Enter / Backspace | Study / Back (choosing cards) |
 | Shift-click | Add every card back to the last chosen one above (choosing cards) |
 
 ## Your data
