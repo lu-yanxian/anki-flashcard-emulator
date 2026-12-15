@@ -8,7 +8,7 @@
   const els = {
     root: $("qz"), deck: $("qzDeck"), counter: $("qzCounter"), progress: $("qzProgress"), progressLearn: $("qzProgressLearn"),
     deckArea: $("qzDeckArea"), stack: $("qzStack"), hint: $("qzHint"), scrim: $("qzScrim"),
-    endBar: $("qzEndBar"), endBarKnow: $("qzEndBarKnow"), endBarLearning: $("qzEndBarLearning"), keyDragText: $("keyDragText"),
+    endBar: $("qzEndBar"), endBarKnow: $("qzEndBarKnow"), endBarLearning: $("qzEndBarLearning"),
     shell: $("qzShell"), flipper: $("qzFlipper"),
     frontHost: $("qzFrontHost"), backHost: $("qzBackHost"),
     frontLabel: $("qzFrontLabel"), backLabel: $("qzBackLabel"),
@@ -635,7 +635,6 @@
       els.next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
       els.prev.disabled = false;
       els.keyArrowsText.textContent = "Still learning / know";
-      els.keyDragText.textContent = "Drag the card left or right to sort it";
     } else {
       els.prev.setAttribute("aria-label", "Previous card");
       els.prev.title = "Previous (←)";
@@ -645,7 +644,6 @@
       els.next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
       els.prev.disabled = state.pos === 0;
       els.keyArrowsText.textContent = "Previous / next";
-      els.keyDragText.textContent = "Drag the card aside to move on";
     }
     els.undo.disabled = state.history.length === 0;
     if (settings.mode === "flashcards") saveSession();

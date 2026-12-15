@@ -115,15 +115,15 @@ Keyboard shortcuts can be switched off for a while with the small **On/Off** box
 | C | Choose cards |
 | F, L, W, M | Flashcards, Learn, Write, Match |
 | 1–4 | Pick a choice in Learn |
-| Enter | Answer, then continue (Learn and Write) |
+| Enter | Study, Answer, Continue, Restart Flashcards |
 | O | Options |
 | T | Next theme |
 | P | Stats |
 | K | Timer and stopwatch |
 | D | Switch deck |
 | B | Switch between set A and set B (choosing cards) |
-| Enter / Backspace | Study / Back (choosing cards) |
-| Shift-click | Add every card back to the last chosen one above (choosing cards) |
+| Backspace | Back (choosing cards) |
+| Shift-click | Fill in cards to card selected (choosing cards) |
 
 ## Your data
 
