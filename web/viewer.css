@@ -1601,7 +1601,7 @@ html.night-mode body { background: #11141f; }
 .qz { --side: var(--know); }
 .qz[data-theme="pittsburgh"] { --side: var(--star); --side-ink: #3b2a10; }
 .qz[data-theme="tokyo"] { --side: var(--red); }
-.qz[data-theme="edinburgh"] { --side: var(--oak); }
+.qz[data-theme="edinburgh"] { --side: #8e3b36; } /* claret, from the theme's red: set A is tan and oak is everywhere */
 .qz[data-theme="sapporo"] { --side: #f4f6f9; --side-ink: #07080d; --side-knob: var(--accent); } /* snow white, like the "Add after" switch */
 .qz-select.side-active .qz-row.on,
 .qz[data-theme] .qz-select.side-active .qz-row.on { background: color-mix(in srgb, var(--side) 16%, var(--surface)); }

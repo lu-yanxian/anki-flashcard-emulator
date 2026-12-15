@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.35
+
+- On set B, the Study button takes set B's colour in Tokyo (red) and Edinburgh, and turns ice blue in Sapporo (set B is already white there).
+- Edinburgh's set B colour is now claret, easier to tell from set A's tan.
+- **Shift-click** is listed with the keyboard shortcuts in Options.
+
 ## v1.34
 
 - **Set A and set B.** A switch in the card picker (or **B**) puts your chosen cards aside as set A and lets you pick a second set, in a second theme colour, for a quick detour. Switch back and set A is as you left it; both are remembered per deck.

@@ -120,6 +120,7 @@ Works with Anki 23.10 and newer.
 | K | Timer and stopwatch |
 | D | Switch deck |
 | B | Switch between set A and set B (choosing cards) |
+| Shift-click | Select every card from the last one you selected (choosing cards) |
 
 ## Your data
 
