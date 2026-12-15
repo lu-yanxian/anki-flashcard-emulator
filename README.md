@@ -108,6 +108,7 @@ Keyboard shortcuts can be switched off for a while with the small **On/Off** box
 | Space, click | Flip |
 | ↑ / ↓ | Flip upward / downward |
 | ← / → | Previous / next, or Still learning / Know when tracking progress |
+| Enter | Study, Answer, Continue, Restart Flashcards |
 | S | Star |
 | R | Play audio |
 | E | Edit in Browse |
@@ -115,7 +116,6 @@ Keyboard shortcuts can be switched off for a while with the small **On/Off** box
 | C | Choose cards |
 | F, L, W, M | Flashcards, Learn, Write, Match |
 | 1–4 | Pick a choice in Learn |
-| Enter | Study, Answer, Continue, Restart Flashcards |
 | O | Options |
 | T | Next theme |
 | P | Stats |
