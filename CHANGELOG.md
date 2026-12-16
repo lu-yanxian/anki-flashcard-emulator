@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.40
+
+- **Fix:** in set B, Add 5/10/20 started from the top of the deck. They now continue after the furthest card in set A (or in set B, if that's further) and skip cards already in set A.
+
 ## v1.39
 
 - **Auto-pause** switch in the timer menu, next to Hide (on by default): turn it off to keep the timer and stopwatch running while you choose cards.

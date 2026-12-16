@@ -2226,12 +2226,19 @@
   }
   // where Add 5/10/20 continue from: the furthest card chosen in deck order
   // ("last"), or the card selected most recently ("recent"), if it's still chosen
+  // In set B the furthest card counts set A's cards too, so Add 5/10/20 bring
+  // in new cards after where set A has got to, not the deck's first cards.
   function startAfter(ids) {
     if (settings.add_from === "recent" && recentPick != null && ids.has(recentPick)) return idxById.get(recentPick);
-    return lastChosenIdx(ids);
+    const own = lastChosenIdx(ids);
+    return onSetB() ? Math.max(own, lastChosenIdx(picker.sets.main)) : own;
+  }
+  function onSetB() {
+    return !!(picker.open && picker.sets && picker.active === "side");
   }
   function addNext(n) {
-    const open = visibleIdx().filter((i) => !picker.draft.has(cards[i].id));
+    // in set B, cards already in set A are left out: the detour is for other cards
+    const open = visibleIdx().filter((i) => !picker.draft.has(cards[i].id) && !(onSetB() && picker.sets.main.has(cards[i].id)));
     if (settings.add_random) { // any unticked cards shown, picked at random
       setRows(shuffled(open).slice(0, n), true, true);
       return;
